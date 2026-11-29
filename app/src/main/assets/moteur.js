@@ -125,10 +125,51 @@
     };
   }
 
+  // Cibles et seuils d'alerte du cadre de mesure (provisoires, à valider par le PAAF).
+  // état : "ok" si la cible est atteinte, "attention" entre la cible et le seuil d'alerte, "alerte" sous le seuil.
+  var CIBLES = {
+    exec_pct: { cible: 90, alerte: 75 }, part_pct: { cible: 75, alerte: 60 }, part_h_pct: { cible: 75, alerte: 60 },
+    assid_pct: { cible: 70, alerte: 50 }, retention_pct: { cible: 80, alerte: 70 }, sup_pct: { cible: 90, alerte: 80 },
+    qual_moy: { cible: 75, alerte: 60 }, actions_cloture_pct: { cible: 80, alerte: 50 }, complet_pct: { cible: 95, alerte: 90 },
+    ponct_pct: { cible: 90, alerte: 80 }, concord_pct: { cible: 90, alerte: 80 }, gratuite_pct: { cible: 100, alerte: 100 },
+    consent_pct: { cible: 100, alerte: 100 }, sans_hommes_pct: { cible: 100, alerte: 100 }, protocole_pct: { cible: 100, alerte: 100 },
+    registre_pct: { cible: 100, alerte: 100 }, services_pct: { cible: 80, alerte: 50 }, espace_pct: { cible: 90, alerte: 75 },
+  };
+  function etat(ind, v) {
+    var c = CIBLES[ind];
+    if (!c || v == null || !isFinite(v)) return null;
+    return v >= c.cible ? "ok" : v >= c.alerte && c.alerte < c.cible ? "attention" : "alerte";
+  }
+  function texteCible(ind) {
+    var c = CIBLES[ind]; if (!c) return "";
+    return c.cible >= 100 ? "Cible 100 %" : "Cible ≥ " + c.cible + " % · alerte < " + c.alerte + " %";
+  }
+
   var CLES_DELTA = ["clubs_ops", "exec_pct", "part_pct", "part_h_pct", "assid_pct", "retention_pct", "sup_pct", "qual_moy", "complet_pct", "ponct_pct", "ua_pct", "gratuite_pct", "consent_pct"];
 
   var M = {
-    LIB: LIB, MOIS: MOIS, lib: lib,
+    LIB: LIB, MOIS: MOIS, lib: lib, CIBLES: CIBLES, etat: etat, texteCible: texteCible,
+
+    // Fiche d'un club : informations et historique mois par mois
+    club: function (tdb, cid) {
+      var p = preparer(tdb), c = p.parClub[cid];
+      if (!c) return null;
+      var total = uaTotal(p, cid), sorties = 0;
+      p.sorties.forEach(function (r) { if (r.club === cid) sorties += n(r.n); });
+      var hist = p.cm.filter(function (r) { return r.club === cid; }).sort(function (a, b) { return a.mois < b.mois ? -1 : 1; }).map(function (r) {
+        return { mois: r.mois, mois_court: M.moisCourt(r.mois), seances: n(r.seances_realisees), prevues: n(r.seances_prevues),
+          part_pct: pct(n(r.presences), n(r.presences_possibles)),
+          assid_pct: pct(n(r.assidues), n(r.actives != null ? r.actives : r.inscrites)),
+          ua_pct: Math.round(n(r.ua_couvertes) / total * 1000) / 10, ua: n(r.ua_couvertes),
+          qualite: r.score_qualite_pct != null ? n(r.score_qualite_pct) : null, supervise: n(r.supervise) === 1,
+          actions: n(r.actions_nouvelles) };
+      });
+      var der = hist[hist.length - 1] || {};
+      return { club: cid, ecole: c.ecole, province: c.province, milieu: c.milieu, cohorte: c.cohorte, tranche: lib("tranche", c.tranche),
+        animatrice: c.animatrice, superviseure: c.superviseure || "—", etat: n(c.operationnel) === 1 ? "Opérationnel" : n(c.installe) === 1 ? "Non opérationnel" : "Non installé",
+        inscrites: p.inscritesClub[cid] || 0, sorties: sorties, ua: der.ua || 0, ua_total: total,
+        derniere_visite: (hist.filter(function (h) { return h.supervise; }).pop() || {}).mois || null, historique: hist };
+    },
     moisLabel: function (m) { if (!m) return ""; var s = String(m).split("-"); return MOIS[+s[1] - 1] + " " + s[0]; },
     moisCourt: function (m) { var s = String(m).split("-"); return MOIS[+s[1] - 1].slice(0, 4) + ". " + s[0].slice(2); },
     preparer: preparer,
@@ -179,6 +220,15 @@
       var retard = {};
       Object.keys(ops).forEach(function (cid) { var r = parClubLigne[cid]; if (!r || n(r.supervise) === 0) { var s = p.parClub[cid].superviseure || "Non attribuée"; retard[s] = (retard[s] || 0) + 1; } });
       Object.keys(retard).forEach(function (s) { out.push({ id: "visite-" + s, gravite: 3, type: "Clubs non visités ce mois", cible: s, detail: "superviseure", valeur: retard[s] }); });
+      // sorties pour mariage ou grossesse sans point focal informé (depuis le début)
+      var ids = ensemble(cs), sansPf = {};
+      p.sorties.forEach(function (r) {
+        if (!ids[r.club] || (r.motif !== "mariage" && r.motif !== "grossesse") || String(r.pf_informe) === "1") return;
+        sansPf[r.club] = (sansPf[r.club] || 0) + n(r.n);
+      });
+      Object.keys(sansPf).forEach(function (cid) {
+        out.push({ id: "pf-" + cid, gravite: 1, type: "Mariage ou grossesse : point focal non informé", cible: cid, detail: (p.parClub[cid] || {}).superviseure || "—", valeur: sansPf[cid] });
+      });
       return out.sort(function (a, b) { return a.gravite - b.gravite || String(a.cible).localeCompare(String(b.cible)); }).slice(0, 40);
     },
 
