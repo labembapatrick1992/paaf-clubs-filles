@@ -245,7 +245,7 @@
         var alerte = ops.some(function (c) { var r = parClubLigne[c.club]; return !r || n(r.seances_realisees) === 0; }) || (part != null && part < 60);
         var filles = 0; g.forEach(function (c) { filles += p.inscritesClub[c.club] || 0; });
         var visites = rg.filter(function (r) { return n(r.supervise) === 1; }).length;
-        return { ecole: e, province: g[0].province, milieu: g[0].milieu,
+        return { ecole: e, province: g[0].province, milieu: g[0].milieu, cohorte: g[0].cohorte,
           lat: coords.length ? moy(coords.map(function (c) { return n(c.lat); })) : null, lon: coords.length ? moy(coords.map(function (c) { return n(c.lon); })) : null,
           clubs: g.length, clubs_ops: ops.length, filles: filles, part_pct: part, visites: visites,
           etat: alerte ? "alerte" : ops.length >= 2 ? "deux" : ops.length === 1 ? "un" : "aucun" };
