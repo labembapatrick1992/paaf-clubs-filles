@@ -111,11 +111,33 @@ td { padding: 7px; border-bottom: 1px solid var(--line); white-space: nowrap; }
 .infos b { display: block; font-size: .7rem; color: var(--muted); font-weight: 600; }
 .onglets button { padding: 9px 14px; }
 [hidden] { display: none !important; }
+/* carte : couches */
+.carte-outils { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin-bottom: 8px; font-size: .8rem; }
+.carte-outils label { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
+.carte-outils select { font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--fg); }
+.segment { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.segment button { font: inherit; padding: 6px 10px; border: 0; background: var(--panel); color: var(--fg); cursor: pointer; }
+.segment button + button { border-left: 1px solid var(--line); }
+.segment button[aria-pressed="true"] { background: var(--accent); color: var(--panel); font-weight: 600; }
+.carte-msg { font-size: .78rem; background: var(--warn-fond); color: var(--fg); border-left: 3px solid var(--warn); padding: 6px 9px; border-radius: 6px; margin-bottom: 8px; }
+.carte-leaflet { height: 420px; border-radius: 10px; overflow: hidden; background: var(--paaf-fond-carte); z-index: 0; }
+.carte-leaflet.leaflet-container { font: inherit; background: var(--paaf-fond-carte); }
+.leaflet-tooltip.etiquette-territoire, .leaflet-tooltip.etiquette-ville { background: transparent; border: 0; box-shadow: none; padding: 0; color: var(--muted); font-size: .66rem; font-weight: 700; letter-spacing: .06em; text-shadow: 0 0 3px var(--panel), 0 0 3px var(--panel); }
+.leaflet-tooltip.etiquette-ville { color: var(--fg); font-weight: 600; letter-spacing: 0; font-size: .68rem; }
+.leaflet-tooltip.etiquette-territoire::before, .leaflet-tooltip.etiquette-ville::before { display: none; }
+.carte-leaflet .leaflet-control-attribution { font-size: 9px; background: var(--panel); opacity: .9; color: var(--muted); }
+.carte-leaflet .leaflet-control-attribution a { color: var(--accent); }
+.carte-leaflet .leaflet-bar a { background: var(--panel); color: var(--fg); border-bottom-color: var(--line); }
+.carte-leaflet .leaflet-tooltip:not(.etiquette-territoire):not(.etiquette-ville) { background: var(--panel); color: var(--fg); border-color: var(--line); font-size: .76rem; }
 </style>
+<link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="d3.min.js"></script>
 <script src="config.js"></script>
 <script src="moteur.js"></script>
 <script src="rendu.js"></script>
+<script src="leaflet/leaflet.js"></script>
+<script src="carte/limites_kasai.js"></script>
+<script src="carte/carte.js"></script>
 </head>
 <body>
 
@@ -184,8 +206,14 @@ td { padding: 7px; border-bottom: 1px solid var(--line); white-space: nowrap; }
   </section>
 
   <section class="onglet" id="onglet-carte" hidden>
-    <div class="panneau"><h2>Établissements avec clubs des filles</h2><p class="sub">Un point par école (GPS de la fiche F1). Touchez un point pour voir sa fiche.</p>
-      <div class="legend" id="leg-carte"></div><div class="chart" id="g-carte"></div><div class="fiche" id="fiche-ecole"></div></div>
+    <div class="panneau"><h2>Établissements avec clubs des filles</h2><p class="sub">Un point par école (GPS de la fiche F1). Touchez un point pour voir sa fiche. Les couleurs et les limites des territoires marchent sans connexion ; le plan et l'image satellite demandent une connexion.</p>
+      <div class="carte-outils" id="carte-outils">
+        <label>Couleur des points <select id="carte-couche"><option value="etat">État des clubs</option><option value="participation">Participation du mois</option><option value="supervision">Supervision du mois</option><option value="cohorte">Cohorte</option><option value="milieu">Milieu</option></select></label>
+        <span class="segment" role="group" aria-label="Fond de carte"><button type="button" data-fond="aucun">Sans fond</button><button type="button" data-fond="plan">Plan</button><button type="button" data-fond="satellite">Satellite</button></span>
+        <label><input type="checkbox" id="carte-limites" checked> Limites des territoires</label>
+      </div>
+      <div class="carte-msg" id="carte-msg" hidden></div>
+      <div class="legend" id="leg-carte"></div><div class="chart" id="g-carte"></div><p class="sub" id="carte-sans-gps" hidden></p><div class="fiche" id="fiche-ecole"></div></div>
     <div class="panneau"><h2>Liste des écoles</h2>
       <div class="scroll"><table><thead><tr><th>École</th><th>Province</th><th>Milieu</th><th>État</th><th class="num">Clubs actifs</th><th class="num">Filles</th><th class="num">Participation</th></tr></thead><tbody id="t-ecoles"></tbody></table></div></div>
   </section>
@@ -422,6 +450,38 @@ td { padding: 7px; border-bottom: 1px solid var(--line); white-space: nowrap; }
     dessinerOnglet();
   }
 
+  // ---------- carte : couches A (couleur des points), B (fond), C (limites)
+  function dessinerCarte(ec, c) {
+    var el = $("g-carte");
+    if (!window.L || !window.PAAF_CARTE) {
+      $("carte-outils").hidden = true;
+      var etats = { deux: c.ok, un: c.warn, aucun: c.c3, alerte: c.bad };
+      legende("leg-carte", Object.keys(R.ETATS).map(function (e) { return [R.ETATS[e], etats[e]]; }));
+      return R.carte(el, ec, { couleurs: etats, choisir: function (r) { ficheEcole(r); } });
+    }
+    var K = window.PAAF_CARTE;
+    if (!el.classList.contains("carte-leaflet")) {
+      el.replaceChildren(); el.classList.add("carte-leaflet");
+      var couche = stockage("paaf.carte.couche") || "etat", fond = stockage("paaf.carte.fond") || "aucun", lim = stockage("paaf.carte.limites") !== "0";
+      K.couche(couche); K.fond(fond); K.limites(lim);
+      $("carte-couche").value = K.etat().couche; $("carte-limites").checked = lim;
+      var boutons = document.querySelectorAll("[data-fond]");
+      var marquer = function () { boutons.forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.fond === K.etat().fond)); }); };
+      marquer();
+      $("carte-couche").onchange = function () { K.couche(this.value); stockage("paaf.carte.couche", this.value); };
+      $("carte-limites").onchange = function () { K.limites(this.checked); stockage("paaf.carte.limites", this.checked ? "1" : "0"); };
+      boutons.forEach(function (b) { b.onclick = function () { K.fond(b.dataset.fond); stockage("paaf.carte.fond", b.dataset.fond); marquer(); }; });
+    }
+    c.fond = getComputedStyle(document.documentElement).getPropertyValue("--panel").trim() || "#fff";
+    K.dessiner(el, ec, {
+      couleurs: c,
+      choisir: function (r) { ficheEcole(r); },
+      legende: function (items) { legende("leg-carte", items); },
+      message: function (t) { $("carte-msg").textContent = t; $("carte-msg").hidden = !t; },
+      sansGps: function (n) { $("carte-sans-gps").textContent = n ? n + " école(s) sans coordonnées GPS ne figurent pas sur la carte (voir la liste ci-dessous)." : ""; $("carte-sans-gps").hidden = !n; },
+    });
+  }
+
   function dessinerOnglet() {
     var f = etat.f, tdb = etat.tdb, k = etat.k || {}, c = couleurs(), o = etat.onglet;
     if (o === "vue") {
@@ -445,10 +505,8 @@ td { padding: 7px; border-bottom: 1px solid var(--line); white-space: nowrap; }
       $("t-alertes").onclick = function (ev) { var tr = ev.target.closest("tr.club"); if (tr && parId[tr.dataset.key]) ficheClub(parId[tr.dataset.key].cible); };
     }
     if (o === "carte") {
-      var etats = { deux: c.ok, un: c.warn, aucun: c.c3, alerte: c.bad };
-      legende("leg-carte", Object.keys(R.ETATS).map(function (e) { return [R.ETATS[e], etats[e]]; }));
       var ec = P.ecoles(tdb, f);
-      R.carte($("g-carte"), ec, { couleurs: etats, choisir: function (r) { ficheEcole(r); } });
+      dessinerCarte(ec, c);
       tableLimitee("t-ecoles", ec, [{ k: "ecole" }, { k: "province" }, { k: "milieu" }, { k: "etat", fmt: function (v) { return R.ETATS[v]; } }, { k: "clubs_ops", num: 1, fmt: function (v, r) { return v + " / " + r.clubs; } }, { k: "filles", num: 1, fmt: R.nb }, { k: "part_pct", num: 1, fmt: R.pc }], "ecole", 15);
     }
     if (o === "oeuvre") {
