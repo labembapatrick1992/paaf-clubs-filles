@@ -7,6 +7,7 @@ Les données sont téléchargées depuis ce dépôt GitHub, **chiffrées** : san
 - `app/` : l'application (tableau de bord dans `app/src/main/assets/index.html`).
 - `.github/workflows/compiler-apk.yml` : GitHub fabrique l'APK automatiquement.
 - `donnees/donnees.enc` : les données chiffrées (le seul fichier à changer chaque mois).
+- `outils/scto_vers_tableau.py` : le script qui transforme les exports SurveyCTO (F1 à F8) en `tableau_de_bord.json`. Copiez-le dans votre dossier `pont_surveycto`.
 - `outils/chiffrer_donnees.py` : le script qui fabrique `donnees.enc`.
 
 **Ne déposez jamais ici** de fichier CSV, d'export SurveyCTO ni de fichier `config_surveycto.ini` : le dépôt est public.
@@ -25,7 +26,7 @@ Les données sont téléchargées depuis ce dépôt GitHub, **chiffrées** : san
 3. Ouvrez « PAAF Clubs Filles ». Pour le premier essai, le mot de passe des données de test est : `PaafTest2026`.
 
 ## Mettre vos vraies données (chaque mois)
-1. Exportez F1 à F6 depuis SurveyCTO dans `exports_surveycto`, puis lancez `scto_vers_tableau.py` (▶). Il crée `export_tableau/tableau_de_bord.json`.
+1. Exportez F1 à F8 depuis SurveyCTO dans `exports_surveycto` (F7 et F8 sont facultatifs tant qu'ils ne sont pas en service), puis lancez `scto_vers_tableau.py` (▶). Il crée `export_tableau/tableau_de_bord.json`.
 2. Lancez `chiffrer_donnees.py` (▶), placé dans le même dossier `pont_surveycto`. Première fois seulement : `python -m pip install cryptography` dans le terminal.
    Tapez le **mot de passe de l'équipe** (au moins 8 caractères, toujours le même).
 3. Sur GitHub, ouvrez le dossier `donnees`, puis **Add file → Upload files**, déposez le nouveau `donnees.enc` (il remplace l'ancien) et **Commit changes**.

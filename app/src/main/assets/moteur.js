@@ -19,7 +19,13 @@
     vulnerabilite: { orpheline: "Orpheline", mere: "Mère adolescente", deplacee: "Déplacée interne", charge: "Responsable de frères/sœurs",
       minorite: "Groupe minoritaire", aucune: "Aucune / non déclarée" },
     niveau: { central: "Maîtres formateurs (central)", provincial: "Formateurs provinciaux", animatrice: "Animatrices" },
-    tranche: { A: "12-14 ans", B: "15-18 ans" }
+    tranche: { A: "12-14 ans", B: "15-18 ans" },
+    motif_sortie: { demenagement: "Déménagement", abandon_ecole: "A quitté l'école", mariage: "Mariage ou union", grossesse: "Grossesse",
+      travail: "Travail, tâches domestiques", horaire: "Conflit d'horaire", interet: "N'est plus intéressée", parents: "Refus des parents",
+      sante: "Santé", inconnu: "Motif inconnu", autre: "Autre" },
+    motif_non: { frais: "Manque d'argent, frais scolaires", mariage: "Mariage ou union", grossesse: "Grossesse",
+      travail: "Travail, tâches domestiques", demenagement: "Déménagement", sante: "Santé", inconnu: "Motif inconnu", autre: "Autre" },
+    groupe: { club: "Écoles avec club", comparaison: "Écoles de comparaison" }
   };
   var CIBLES_FORMATION = { central: null, provincial: 80, animatrice: 800 };
   var MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
@@ -45,6 +51,7 @@
     profil.forEach(function (p) { if (p.dimension === "handicap") { inscritesClub[p.club] = (inscritesClub[p.club] || 0) + n(p.n); if (p.valeur === "oui") handiClub[p.club] = (handiClub[p.club] || 0) + n(p.n); } });
     var prep = { clubs: clubs, parClub: parClub, cm: cm, mois: mois, profil: profil, inscritesClub: inscritesClub, handiClub: handiClub,
       formation: objets(tdb && tdb.formation), enquete: objets(tdb && tdb.enquete),
+      sorties: objets(tdb && tdb.sorties), scolarite: objets(tdb && tdb.scolarite), scolariteEcole: objets(tdb && tdb.scolarite_ecole),
       parametres: (tdb && tdb.parametres) || { cible_ecoles: 400, cible_clubs: 800, cible_filles: 20000, ua_total: 30, ua_par_module: { M1: 6, M2: 5, M3: 6, M4: 6, M5: 7 } },
       maj: tdb && tdb.maj };
     cache = { src: tdb, prep: prep };
@@ -73,6 +80,9 @@
     var inst = cs.filter(function (c) { return n(c.installe) === 1; });
     var filles = 0, handi = 0; cs.forEach(function (c) { filles += p.inscritesClub[c.club] || 0; handi += p.handiClub[c.club] || 0; });
     var obs = somme(rs, "obs");
+    // Données issues de F7 : l'assiduité se calcule sur les filles encore actives ; sinon (anciennes données) sur les inscrites.
+    var avecSorties = p.sorties.length > 0 && rs.some(function (r) { return r.actives != null; });
+    var baseAssid = avecSorties ? "actives" : "inscrites", baseAssidH = avecSorties ? "actives_handicap" : "inscrites_handicap";
     return {
       mois: m, clubs_installes: inst.length, clubs_ops: ops.length,
       ecoles_actives: new Set(ops.map(function (c) { return c.ecole; })).size,
@@ -80,8 +90,10 @@
       exec_pct: pct(realPlaf, somme(rs, "seances_prevues")), seances: somme(rs, "seances_realisees"),
       part_pct: pct(somme(rs, "presences"), somme(rs, "presences_possibles")),
       part_h_pct: pct(somme(rs, "presences_handicap"), somme(rs, "presences_possibles_handicap")),
-      assid_pct: pct(somme(rs, "assidues"), somme(rs, "inscrites")),
-      assid_h_pct: pct(somme(rs, "assidues_handicap"), somme(rs, "inscrites_handicap")),
+      assid_pct: pct(somme(rs, "assidues"), somme(rs, baseAssid)),
+      assid_h_pct: pct(somme(rs, "assidues_handicap"), somme(rs, baseAssidH)),
+      retention_pct: avecSorties ? pct(somme(rs, "actives"), somme(rs, "inscrites")) : null,
+      sorties_mois: avecSorties ? somme(rs, "sorties_mois") : null,
       sup_pct: pct(somme(rsOps, "supervise"), ops.length),
       qual_moy: moy(rs.map(function (r) { return r.score_qualite_pct == null ? null : n(r.score_qualite_pct); })),
       complet_pct: pct(somme(rs, "rapports_recus"), somme(rs, "rapports_attendus")),
@@ -102,7 +114,7 @@
     };
   }
 
-  var CLES_DELTA = ["clubs_ops", "exec_pct", "part_pct", "part_h_pct", "assid_pct", "sup_pct", "qual_moy", "complet_pct", "ponct_pct", "ua_pct", "gratuite_pct", "consent_pct"];
+  var CLES_DELTA = ["clubs_ops", "exec_pct", "part_pct", "part_h_pct", "assid_pct", "retention_pct", "sup_pct", "qual_moy", "complet_pct", "ponct_pct", "ua_pct", "gratuite_pct", "consent_pct"];
 
   var M = {
     LIB: LIB, MOIS: MOIS, lib: lib,
@@ -256,21 +268,83 @@
       });
     },
 
-    enquete: function (tdb, f) {
+    // groupe : "club" (défaut, écoles avec club) ou "comparaison" (écoles de la cohorte 2 avant leur démarrage)
+    enquete: function (tdb, f, groupe) {
       var p = preparer(tdb), g = {};
+      groupe = groupe || "club";
       p.enquete.forEach(function (r) {
+        if ((r.groupe || "club") !== groupe) return;
         if (f && f.province && r.province !== f.province) return;
         if (f && f.tranche && r.tranche !== f.tranche) return;
-        var o = g[r.vague] = g[r.vague] || { vague: r.vague, n: 0, conn: 0, M1: 0, M2: 0, M3: 0, M4: 0, M5: 0, autoeff: 0, services: 0, allo: 0, membres: 0, espace: 0 };
+        var o = g[r.vague] = g[r.vague] || { vague: r.vague, n: 0, conn: 0, M1: 0, M2: 0, M3: 0, M4: 0, M5: 0, autoeff: 0, services: 0, allo: 0, membres: 0, espace: 0, regles: 0, absences: 0 };
         o.n += n(r.n); o.conn += n(r.conn_total); o.autoeff += n(r.autoeff_total); o.services += n(r.services_n); o.allo += n(r.allo_n);
-        o.membres += n(r.membres_n); o.espace += n(r.espace_ok_n);
+        o.membres += n(r.membres_n); o.espace += n(r.espace_ok_n); o.regles += n(r.regles_n); o.absences += n(r.absence_regles_n);
         ["M1", "M2", "M3", "M4", "M5"].forEach(function (mm) { o[mm] += n(r["conn_" + mm]); });
       });
       var noms = { Baseline: "Situation de référence", "Mi-parcours": "Mi-parcours", Final: "Évaluation finale" };
       return ["Baseline", "Mi-parcours", "Final"].filter(function (v) { return g[v]; }).map(function (v) {
         var o = g[v], d = function (x) { return o.n ? Math.round(x / o.n * 10) / 10 : null; };
-        return { vague: v, label: noms[v], n: o.n, conn_pct: d(o.conn), M1: d(o.M1), M2: d(o.M2), M3: d(o.M3), M4: d(o.M4), M5: d(o.M5),
-          autoeff: d(o.autoeff), services_pct: pct(o.services, o.n), allo_pct: pct(o.allo, o.n), espace_pct: pct(o.espace, o.membres) };
+        return { vague: v, label: noms[v], groupe: groupe, groupe_label: lib("groupe", groupe), n: o.n, conn_pct: d(o.conn), M1: d(o.M1), M2: d(o.M2), M3: d(o.M3), M4: d(o.M4), M5: d(o.M5),
+          autoeff: d(o.autoeff), services_pct: pct(o.services, o.n), allo_pct: pct(o.allo, o.n), espace_pct: pct(o.espace, o.membres),
+          absence_regles_pct: pct(o.absences, o.regles), regles_n: o.regles };
+      });
+    },
+
+    // Écoles avec club et écoles de comparaison, vague par vague (vide tant qu'aucune école de comparaison n'est enquêtée)
+    comparaison: function (tdb, f) {
+      var comp = M.enquete(tdb, f, "comparaison");
+      if (!comp.length) return [];
+      var club = M.enquete(tdb, f, "club"), out = [];
+      ["Baseline", "Mi-parcours", "Final"].forEach(function (v) {
+        [club, comp].forEach(function (liste) { liste.filter(function (r) { return r.vague === v; }).forEach(function (r) { out.push(Object.assign({ cle: r.groupe + "-" + v }, r)); }); });
+      });
+      return out;
+    },
+
+    // Sorties du club (F7), depuis le début : motifs, scolarité et cas de mariage ou de grossesse
+    sorties: function (tdb, f) {
+      var p = preparer(tdb), ids = ensemble(clubsFiltres(p, f)), m = moisChoisi(p, f), tot = {}, total = 0, horsEcole = 0, cas = 0, informes = 0;
+      p.sorties.forEach(function (r) {
+        if (!ids[r.club] || (m && r.mois && r.mois > m)) return;
+        var k = n(r.n);
+        total += k; tot[r.motif] = (tot[r.motif] || 0) + k;
+        if (String(r.scolarisee) === "0") horsEcole += k;
+        if (r.motif === "mariage" || r.motif === "grossesse") { cas += k; if (String(r.pf_informe) === "1") informes += k; }
+      });
+      var motifs = Object.keys(tot).map(function (c) { return { cle: c, label: lib("motif_sortie", c), n: tot[c], pct: pct(tot[c], total) }; })
+        .sort(function (a, b) { return b.n - a.n; });
+      return [{ total: total, hors_ecole: horsEcole, hors_ecole_pct: pct(horsEcole, total), cas_mariage_grossesse: cas, pf_informe: informes,
+        pf_informe_pct: pct(informes, cas), motifs: motifs }];
+    },
+
+    // Maintien scolaire à la rentrée (F8). Membres : fiches « fille » ; non-membres : totaux de la fiche « école » moins les membres.
+    scolarite: function (tdb, f) {
+      var p = preparer(tdb), cs = clubsFiltres(p, f), ids = ensemble(cs), ecoles = {}, g = {};
+      cs.forEach(function (c) { ecoles[c.ecole] = true; });
+      var annee = function (a) { return g[a] = g[a] || { annee: a, n: 0, meme_ecole: 0, autre_ecole: 0, non_reinscrite: 0, diplomee: 0, inconnu: 0,
+        motifs: {}, memeParEcole: {}, an_dernier: 0, reinscrites: 0, membres_an_dernier: 0, membres_meme_ecole_fiche: 0, ecoles_fiche: 0 }; };
+      p.scolarite.forEach(function (r) {
+        if (!ids[r.club]) return;
+        var o = annee(r.annee), k = n(r.n);
+        o.n += k; o[r.statut] = (o[r.statut] || 0) + k;
+        if (r.statut === "non_reinscrite") o.motifs[r.motif || "inconnu"] = (o.motifs[r.motif || "inconnu"] || 0) + k;
+        if (r.statut === "meme_ecole") o.memeParEcole[r.ecole] = (o.memeParEcole[r.ecole] || 0) + k;
+      });
+      p.scolariteEcole.forEach(function (r) {
+        if (!ecoles[r.ecole] || r.filles_an_dernier == null) return;
+        var o = annee(r.annee);
+        o.ecoles_fiche += 1; o.an_dernier += n(r.filles_an_dernier); o.reinscrites += n(r.filles_reinscrites); o.membres_an_dernier += n(r.membres_an_dernier);
+        o.membres_meme_ecole_fiche += o.memeParEcole[r.ecole] || 0;
+      });
+      return Object.keys(g).sort().map(function (a) {
+        var o = g[a], connues = o.n - o.inconnu;
+        return { annee: a, suivies: o.n, meme_ecole: o.meme_ecole, non_reinscrite: o.non_reinscrite,
+          maintien_pct: pct(o.meme_ecole + o.autre_ecole + o.diplomee, connues),
+          meme_ecole_pct: pct(o.meme_ecole, connues - o.diplomee),
+          non_membres_pct: o.ecoles_fiche ? pct(o.reinscrites - o.membres_meme_ecole_fiche, o.an_dernier - o.membres_an_dernier) : null,
+          ecoles_fiche: o.ecoles_fiche,
+          motifs: Object.keys(o.motifs).map(function (c) { return { cle: c, label: lib("motif_non", c), n: o.motifs[c], pct: pct(o.motifs[c], o.non_reinscrite) }; })
+            .sort(function (x, y) { return y.n - x.n; }) };
       });
     }
   };
