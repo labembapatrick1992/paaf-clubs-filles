@@ -146,11 +146,13 @@
   };
 
   /* Tableau : tbody, rows, cols [{k, fmt?, num?}] */
-  R.table = function (tbody, rows, cols, cle) {
+  // classe : fonction facultative qui donne une classe CSS à chaque ligne (ex. gravité d'une alerte)
+  R.table = function (tbody, rows, cols, cle, classe) {
     tbody.replaceChildren();
     if (!rows.length) { var tr0 = document.createElement("tr"), td0 = document.createElement("td"); td0.colSpan = cols.length; td0.textContent = "Aucune donnée pour cette sélection."; tr0.appendChild(td0); tbody.appendChild(tr0); return; }
     rows.forEach(function (r) {
       var tr = document.createElement("tr"); if (cle) tr.dataset.key = String(r[cle]);
+      if (classe) { var cl = classe(r); if (cl) tr.className = cl; }
       cols.forEach(function (c) {
         var td = document.createElement("td"), v = r[c.k];
         td.textContent = v == null || v === "" ? "—" : c.fmt ? c.fmt(v, r) : String(v);

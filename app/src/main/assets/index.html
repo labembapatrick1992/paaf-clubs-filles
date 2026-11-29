@@ -9,11 +9,13 @@
   --bg: #f6f4f7; --panel: #ffffff; --fg: #1f1a24; --muted: #6b6372; --line: #e3dde8; --accent: #6b2d5c;
   --c0: #6b2d5c; --c1: #2f7f86; --c2: #d08a2e; --c3: #8a8392; --ok: #2e7d4f; --warn: #c27c0e; --bad: #b3261e;
   --paaf-fond-barre: #f0ecf3; --paaf-fond-carte: #eef3f4; --paaf-grille: #d9e2e4; --paaf-texte-doux: #6b6372; --paaf-fond: #ffffff;
+  --ok-fond: #e5f4e4; --warn-fond: #fbf0dc; --bad-fond: #fbe7e5;
 }
 @media (prefers-color-scheme: dark) {
   :root { --bg: #16131a; --panel: #211d26; --fg: #f1edf4; --muted: #a59dad; --line: #3a3341; --accent: #d08ac0;
     --c0: #d08ac0; --c1: #5fc0c8; --c2: #f0b45e; --c3: #8f8898; --ok: #6fd39a; --warn: #f0b45e; --bad: #ff8a80;
-    --paaf-fond-barre: #2d2833; --paaf-fond-carte: #1b2427; --paaf-grille: #2c393c; --paaf-texte-doux: #a59dad; --paaf-fond: #211d26; }
+    --paaf-fond-barre: #2d2833; --paaf-fond-carte: #1b2427; --paaf-grille: #2c393c; --paaf-texte-doux: #a59dad; --paaf-fond: #211d26;
+    --ok-fond: #1d3324; --warn-fond: #3a2f19; --bad-fond: #3d1f1d; }
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
@@ -71,6 +73,43 @@ td { padding: 7px; border-bottom: 1px solid var(--line); white-space: nowrap; }
 .box input[type=password] { font: inherit; padding: 11px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); }
 .err { color: var(--bad); font-size: .85rem; min-height: 1.1em; }
 .small { font-size: .82rem; color: var(--muted); }
+/* logos (version claire ou sombre selon le thème du téléphone) */
+.sombre { display: none !important; }
+@media (prefers-color-scheme: dark) { .clair { display: none !important; } .sombre { display: inline-block !important; } }
+.brand-bloc { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.logo-entete { height: 30px; width: auto; display: block; }
+.logo-ecran { height: 64px; width: auto; align-self: center; }
+.logos { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 14px 22px; }
+.logos img { height: 34px; width: auto; max-width: 100%; }
+.logos img.bm { height: 17px; }
+.logos-mdp { padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.logos-mdp img { height: 40px; } .logos-mdp img.bm { height: 19px; }
+.appui { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: .74rem; color: var(--muted); }
+.appui img { height: 30px; width: auto; }
+.pied { border-top: 1px solid var(--line); padding-top: 14px; display: flex; flex-direction: column; gap: 12px; text-align: center; }
+/* état des indicateurs par rapport aux cibles */
+.card { border-left: 4px solid var(--line); }
+.card.etat-ok { border-left-color: var(--ok); } .card.etat-attention { border-left-color: var(--warn); } .card.etat-alerte { border-left-color: var(--bad); }
+.pastille { display: inline-block; font-size: .66rem; font-weight: 700; padding: 1px 7px; border-radius: 999px; margin-left: 4px; vertical-align: 1px; color: var(--fg); }
+.pastille.ok { background: var(--ok-fond); } .pastille.attention { background: var(--warn-fond); } .pastille.alerte { background: var(--bad-fond); }
+.fraicheur { display: inline-block; font-size: .76rem; padding: 3px 10px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); color: var(--muted); }
+.fraicheur.vieille { background: var(--warn-fond); border-color: var(--warn); color: var(--fg); font-weight: 600; }
+/* alertes par gravité */
+#t-alertes tr td:first-child { border-left: 4px solid var(--line); }
+#t-alertes tr.grav-1 td:first-child { border-left-color: var(--bad); }
+#t-alertes tr.grav-2 td:first-child { border-left-color: var(--warn); }
+#t-alertes tr.grav-3 td:first-child { border-left-color: var(--c3); }
+#t-alertes tr.club, #t-clubs tr[data-key] { cursor: pointer; }
+#t-alertes tr.club:hover td, #t-clubs tr[data-key]:hover td { background: var(--bg); }
+/* fiche d'un club */
+.voile { position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 10; display: flex; align-items: flex-start; justify-content: center; overflow-y: auto;
+  padding: max(16px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 24px max(12px, env(safe-area-inset-left)); }
+.dialogue { width: 100%; max-width: 760px; display: flex; flex-direction: column; gap: 10px; }
+.dialogue .tete { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.infos { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.infos div { background: var(--bg); border-radius: 8px; padding: 7px 9px; font-size: .8rem; }
+.infos b { display: block; font-size: .7rem; color: var(--muted); font-weight: 600; }
+.onglets button { padding: 9px 14px; }
 [hidden] { display: none !important; }
 </style>
 <script src="d3.min.js"></script>
@@ -80,26 +119,28 @@ td { padding: 7px; border-bottom: 1px solid var(--line); white-space: nowrap; }
 </head>
 <body>
 
-<div id="ecran-attente" class="screen"><div class="box"><div class="brand">PAAF Clubs Filles</div><p class="small" id="attente-msg">Chargement des données…</p></div></div>
+<div id="ecran-attente" class="screen"><div class="box"><img class="logo-ecran" src="logos/logo_paaf.png" alt="PAAF"><div class="brand">PAAF Clubs Filles</div><p class="small" id="attente-msg">Chargement des données…</p></div></div>
 
 <div id="ecran-mdp" class="screen" hidden>
   <form class="box" id="form-mdp" autocomplete="off">
+    <div class="logos logos-mdp"><img class="clair" src="logos/logo_ministere.png" alt="Ministère de l'Éducation Nationale et Nouvelle Citoyenneté"><img class="sombre" src="logos/logo_ministere_sombre.png" alt="Ministère de l'Éducation Nationale et Nouvelle Citoyenneté"><img class="bm clair" src="logos/logo_banque_mondiale.svg" alt="Groupe de la Banque mondiale"><img class="bm sombre" src="logos/logo_banque_mondiale_sombre.svg" alt="Groupe de la Banque mondiale"><img src="logos/logo_paaf.png" alt="PAAF – Projet d'Apprentissage et d'Autonomisation des Filles"></div>
     <div class="brand">PAAF Clubs Filles</div>
     <p class="small">Tableau de bord du suivi-évaluation des clubs des filles. Entrez le mot de passe de l'équipe.</p>
     <input type="password" id="mdp" placeholder="Mot de passe" required>
     <label class="small"><input type="checkbox" id="retenir" checked> Se souvenir sur cet appareil</label>
     <div class="err" id="mdp-err"></div>
     <button class="primary" type="submit">Ouvrir le tableau de bord</button>
+    <div class="appui">Appui technique <img src="logos/logo_afriyan.png" alt="AfriYAN RDC"></div>
   </form>
 </div>
 
 <div id="ecran-erreur" class="screen" hidden>
-  <div class="box"><div class="brand">PAAF Clubs Filles</div><p id="erreur-msg"></p><button class="primary" id="btn-reessayer">Réessayer</button></div>
+  <div class="box"><img class="logo-ecran" src="logos/logo_paaf.png" alt="PAAF"><div class="brand">PAAF Clubs Filles</div><p id="erreur-msg"></p><button class="primary" id="btn-reessayer">Réessayer</button></div>
 </div>
 
 <main id="tableau" class="wrap" hidden>
   <div class="bar">
-    <span class="brand">PAAF Clubs Filles</span>
+    <span class="brand-bloc"><img class="logo-entete" src="logos/logo_paaf.png" alt="PAAF"><span class="brand">Clubs des filles</span></span>
     <span class="btns"><button id="btn-actualiser" aria-label="Actualiser les données">↻</button><button id="btn-verrou" aria-label="Verrouiller">🔒</button></span>
   </div>
   <header>
@@ -156,7 +197,7 @@ td { padding: 7px; border-bottom: 1px solid var(--line); white-space: nowrap; }
       <div class="panneau"><h2>Méthodes d'animation</h2><p class="sub">Part des séances du mois où la méthode a été utilisée.</p><div class="chart" id="g-methodes"></div></div>
     </div>
     <div class="panneau"><h2>Difficultés rencontrées</h2><p class="sub">Part des séances du mois où la difficulté a été signalée.</p><div class="chart" id="g-difficultes"></div></div>
-    <div class="panneau"><h2>Détail par club</h2><p class="sub">Classé de la participation la plus faible à la plus forte.</p>
+    <div class="panneau"><h2>Détail par club</h2><p class="sub">Classé de la participation la plus faible à la plus forte. Touchez un club pour ouvrir sa fiche.</p>
       <div class="scroll"><table><thead><tr><th>Club</th><th>Tranche</th><th>Superviseure</th><th>État</th><th class="num">Inscrites</th><th class="num">Séances</th><th class="num">Participation</th><th class="num">Assiduité</th><th class="num">Séances du curriculum</th><th class="num">Qualité</th></tr></thead><tbody id="t-clubs"></tbody></table></div></div>
   </section>
 
@@ -195,6 +236,7 @@ td { padding: 7px; border-bottom: 1px solid var(--line); white-space: nowrap; }
     <div class="panneau"><h2>Détail</h2>
       <div class="scroll"><table><thead><tr><th>Vague</th><th class="num">Filles</th><th class="num">Connaissances</th><th class="num">Confiance en soi (/20)</th><th class="num">Sources d'aide</th><th class="num">Allô École</th><th class="num">Espace sûr</th><th class="num">Absences (règles)</th></tr></thead><tbody id="t-resultats"></tbody></table></div></div>
     <div class="panneau"><h2>Écoles avec club et écoles de comparaison</h2><p class="sub">Les écoles de comparaison sont celles de la cohorte 2, enquêtées avant le démarrage de leurs clubs. L'écart entre les deux groupes à la même vague montre l'effet des clubs.</p>
+      <div class="legend" id="leg-comparaison"></div><div class="chart" id="g-comparaison"></div>
       <div class="scroll"><table><thead><tr><th>Groupe</th><th>Vague</th><th class="num">Filles</th><th class="num">Connaissances</th><th class="num">Confiance en soi (/20)</th><th class="num">Sources d'aide</th><th class="num">Absences (règles)</th></tr></thead><tbody id="t-comparaison"></tbody></table></div></div>
     <div class="panneau"><h2>Maintien scolaire à la rentrée</h2><p class="sub">Formulaire F8. Pour comparer à égalité, membres et non-membres sont comptés réinscrites dans la même école (les filles qui ont fini le secondaire sont exclues).</p>
       <div class="scroll"><table><thead><tr><th>Rentrée</th><th class="num">Membres suivies</th><th class="num">Toujours scolarisées</th><th class="num">Même école (membres)</th><th class="num">Même école (non-membres)</th><th class="num">Non réinscrites</th></tr></thead><tbody id="t-scolarite"></tbody></table></div>
@@ -209,6 +251,7 @@ td { padding: 7px; border-bottom: 1px solid var(--line); white-space: nowrap; }
   <details class="panneau">
     <summary>Définitions</summary>
     <dl class="note">
+      <dt><b>Couleur des cartes</b></dt><dd>Vert : cible atteinte. Orange : sous la cible. Rouge : sous le seuil d'alerte. Cibles et seuils du cadre de mesure, provisoires jusqu'à leur validation par le PAAF.</dd>
       <dt><b>Club opérationnel</b></dt><dd>Animatrice formée et signataire du code de conduite, espace sûr sans hommes ni garçons, parents informés, au moins un service de référencement (F1).</dd>
       <dt><b>Exécution</b></dt><dd>Séances tenues (au plus les séances prévues) ÷ séances prévues.</dd>
       <dt><b>Participation</b></dt><dd>Présences ÷ (filles inscrites × séances tenues).</dd>
@@ -223,7 +266,21 @@ td { padding: 7px; border-bottom: 1px solid var(--line); white-space: nowrap; }
     </dl>
   </details>
   <p class="note">Données agrégées, sans aucun nom. Sources : formulaires SurveyCTO F1 à F8.</p>
+  <footer class="pied">
+    <div class="logos"><img class="clair" src="logos/logo_ministere.png" alt="Ministère de l'Éducation Nationale et Nouvelle Citoyenneté"><img class="sombre" src="logos/logo_ministere_sombre.png" alt="Ministère de l'Éducation Nationale et Nouvelle Citoyenneté"><img class="bm clair" src="logos/logo_banque_mondiale.svg" alt="Groupe de la Banque mondiale"><img class="bm sombre" src="logos/logo_banque_mondiale_sombre.svg" alt="Groupe de la Banque mondiale"><img src="logos/logo_paaf.png" alt="PAAF – Projet d'Apprentissage et d'Autonomisation des Filles"><img src="logos/logo_afriyan.png" alt="AfriYAN RDC"></div>
+    <p class="note">Projet d'Apprentissage et d'Autonomisation des Filles (PAAF), mis en œuvre par le MINEDU-NC avec l'appui de la Banque mondiale · Appui technique au suivi-évaluation : AfriYAN RDC</p>
+  </footer>
 </main>
+
+<div id="fiche-club" class="voile" hidden>
+  <div class="panneau dialogue" role="dialog" aria-modal="true" aria-labelledby="fc-titre">
+    <div class="tete"><div><h2 id="fc-titre"></h2><p class="sub" id="fc-sous-titre"></p></div><button type="button" id="fc-fermer" aria-label="Fermer la fiche du club">✕</button></div>
+    <div class="infos" id="fc-infos"></div>
+    <h2>Mois par mois</h2>
+    <div class="legend" id="fc-legende"></div><div class="chart" id="fc-graphe"></div>
+    <div class="scroll"><table><thead><tr><th>Mois</th><th class="num">Séances</th><th class="num">Participation</th><th class="num">Assiduité</th><th class="num">Qualité</th><th>Visite</th></tr></thead><tbody id="fc-table"></tbody></table></div>
+  </div>
+</div>
 
 <script>
 (function () {
@@ -277,7 +334,11 @@ td { padding: 7px; border-bottom: 1px solid var(--line); white-space: nowrap; }
     if (!tdb || tdb.version !== 2) return erreur("Les données sont dans un ancien format. Relancez scto_vers_tableau.py (version 2), puis chiffrer_donnees.py, et déposez le nouveau fichier.");
     etat.tdb = tdb; ecran("tableau");
     var maj = tdb.maj ? new Date(tdb.maj) : null;
-    $("maj").textContent = (maj && !isNaN(maj) ? "Données mises à jour le " + maj.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) : "") + (etat.horsLigne ? " · hors ligne (dernière version enregistrée)" : "");
+    var age = maj && !isNaN(maj) ? Math.floor((Date.now() - maj.getTime()) / 864e5) : null;
+    var badge = document.createElement("span"); badge.className = "fraicheur" + (age != null && age > 45 ? " vieille" : "");
+    badge.textContent = (age != null ? "Données mises à jour le " + maj.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) : "Date de mise à jour inconnue")
+      + (age != null && age > 45 ? " · plus de 45 jours : à actualiser" : "") + (etat.horsLigne ? " · hors ligne" : "");
+    $("maj").replaceChildren(badge);
     remplirFiltres(); dessiner();
   }
 
@@ -311,6 +372,13 @@ td { padding: 7px; border-bottom: 1px solid var(--line); white-space: nowrap; }
   function carte(cont, o) {
     var d = document.createElement("div"); d.className = "card";
     var l = document.createElement("span"); l.className = "lab"; l.textContent = o.lab;
+    var et = o.ind ? P.etat(o.ind, o.v) : null;
+    if (et) {
+      d.classList.add("etat-" + et);
+      var pa = document.createElement("span"); pa.className = "pastille " + et;
+      pa.textContent = { ok: "Cible atteinte", attention: "Sous la cible", alerte: "Alerte" }[et];
+      l.appendChild(pa);
+    }
     var v = document.createElement("span"); v.className = "val"; v.textContent = o.val;
     if (o.sur) { var s = document.createElement("small"); s.textContent = " / " + o.sur; v.appendChild(s); }
     d.append(l, v);
@@ -321,19 +389,21 @@ td { padding: 7px; border-bottom: 1px solid var(--line); white-space: nowrap; }
       else { var good = o.inverse ? o.delta < 0 : o.delta > 0; e.textContent = (o.delta > 0 ? "+" : o.delta < 0 ? "−" : "±") + (o.entier ? R.fint(Math.abs(o.delta)) : R.fdec(Math.abs(o.delta)) + " pt") + " vs mois préc."; e.className = "del " + (o.delta === 0 ? "flat" : good ? "good" : "bad"); }
       d.appendChild(e);
     }
-    if (o.cib) { var c = document.createElement("span"); c.className = "cib"; c.textContent = o.cib; d.appendChild(c); }
+    var tc = o.ind ? P.texteCible(o.ind) : "";
+    var cibTexte = [o.cib, tc].filter(function (x) { return x; }).join(" · ");
+    if (cibTexte) { var c = document.createElement("span"); c.className = "cib"; c.textContent = cibTexte; d.appendChild(c); }
     cont.appendChild(d);
   }
   function cartes(id, liste) { var c = $(id); c.replaceChildren(); liste.forEach(function (o) { carte(c, o); }); }
   var tout = {};
-  function tableLimitee(id, rows, cols, cle, max) {
+  function tableLimitee(id, rows, cols, cle, max, classe) {
     var tb = $(id), extra = tb.closest(".panneau").querySelector(".plus");
     if (!extra) { extra = document.createElement("button"); extra.className = "plus"; extra.type = "button"; extra.style.marginTop = "8px"; tb.closest(".panneau").appendChild(extra); }
     var lim = tout[id] ? rows : rows.slice(0, max);
-    R.table(tb, lim, cols, cle);
+    R.table(tb, lim, cols, cle, classe);
     extra.hidden = rows.length <= max;
     extra.textContent = tout[id] ? "Afficher moins" : "Afficher les " + R.fint(rows.length) + " lignes";
-    extra.onclick = function () { tout[id] = !tout[id]; tableLimitee(id, rows, cols, cle, max); };
+    extra.onclick = function () { tout[id] = !tout[id]; tableLimitee(id, rows, cols, cle, max, classe); };
   }
   function legende(id, items) { var el = $(id); el.replaceChildren(); items.forEach(function (it) { var s = document.createElement("span"), sw = document.createElement("i"); sw.className = "sw"; sw.style.background = it[1]; s.append(sw, document.createTextNode(it[0])); el.appendChild(s); }); }
 
@@ -360,15 +430,19 @@ td { padding: 7px; border-bottom: 1px solid var(--line); white-space: nowrap; }
         { lab: "Clubs opérationnels", val: R.nb(k.clubs_ops), sur: R.fint(k.cible_clubs || 800), jauge: [k.clubs_ops, k.cible_clubs] },
         { lab: "Filles inscrites", val: R.nb(k.filles), sur: R.fint(k.cible_filles || 20000), jauge: [k.filles, k.cible_filles] }]);
       cartes("kpi-mois", [
-        { lab: "Participation", val: R.pc(k.part_pct), delta: k.d_part_pct, cib: "Cible ≥ 80 %" },
-        { lab: "Exécution des séances", val: R.pc(k.exec_pct), delta: k.d_exec_pct, cib: "Cible ≥ 90 %" },
-        { lab: "Assiduité (≥ 75 % des séances)", val: R.pc(k.assid_pct), delta: k.d_assid_pct, cib: "Cible ≥ 85 %" },
-        { lab: "Qualité pédagogique", val: R.pc(k.qual_moy), delta: k.d_qual_moy, cib: "Cible ≥ 75 %" },
-        { lab: "Supervision", val: R.pc(k.sup_pct), delta: k.d_sup_pct, cib: "Cible 100 %" },
-        { lab: "Complétude des rapports", val: R.pc(k.complet_pct), delta: k.d_complet_pct, cib: "Cible ≥ 95 %" }]);
+        { lab: "Participation", val: R.pc(k.part_pct), ind: "part_pct", v: k.part_pct, delta: k.d_part_pct },
+        { lab: "Exécution des séances", val: R.pc(k.exec_pct), ind: "exec_pct", v: k.exec_pct, delta: k.d_exec_pct },
+        { lab: "Assiduité (≥ 75 % des séances)", val: R.pc(k.assid_pct), ind: "assid_pct", v: k.assid_pct, delta: k.d_assid_pct },
+        { lab: "Qualité pédagogique", val: R.pc(k.qual_moy), ind: "qual_moy", v: k.qual_moy, delta: k.d_qual_moy },
+        { lab: "Supervision", val: R.pc(k.sup_pct), ind: "sup_pct", v: k.sup_pct, delta: k.d_sup_pct },
+        { lab: "Complétude des rapports", val: R.pc(k.complet_pct), ind: "complet_pct", v: k.complet_pct, delta: k.d_complet_pct }]);
       legende("leg-vue", [["Participation", c.c0], ["Exécution", c.c1], ["Assiduité", c.c2]]);
       R.courbes($("g-vue"), P.mensuel(tdb, f), [{ k: "part_pct", label: "Participation", couleur: c.c0 }, { k: "exec_pct", label: "Exécution", couleur: c.c1 }, { k: "assid_pct", label: "Assiduité", couleur: c.c2 }]);
-      tableLimitee("t-alertes", P.alertes(tdb, f), [{ k: "type" }, { k: "cible" }, { k: "detail" }, { k: "valeur", num: 1, fmt: function (v, r) { return r.type === "Participation faible" ? R.pc(v) : R.nb(v); } }], "id", 12);
+      var al = P.alertes(tdb, f), parId = {};
+      al.forEach(function (a) { parId[a.id] = a; });
+      tableLimitee("t-alertes", al, [{ k: "type" }, { k: "cible" }, { k: "detail" }, { k: "valeur", num: 1, fmt: function (v, r) { return r.type === "Participation faible" ? R.pc(v) : R.nb(v); } }], "id", 12,
+        function (a) { return "grav-" + a.gravite + (P.club(tdb, a.cible) ? " club" : ""); });
+      $("t-alertes").onclick = function (ev) { var tr = ev.target.closest("tr.club"); if (tr && parId[tr.dataset.key]) ficheClub(parId[tr.dataset.key].cible); };
     }
     if (o === "carte") {
       var etats = { deux: c.ok, un: c.warn, aucun: c.c3, alerte: c.bad };
@@ -379,23 +453,24 @@ td { padding: 7px; border-bottom: 1px solid var(--line); white-space: nowrap; }
     }
     if (o === "oeuvre") {
       cartes("kpi-oeuvre", [
-        { lab: "Séances tenues ce mois", val: R.nb(k.seances) }, { lab: "Exécution", val: R.pc(k.exec_pct), delta: k.d_exec_pct },
+        { lab: "Séances tenues ce mois", val: R.nb(k.seances) }, { lab: "Exécution", val: R.pc(k.exec_pct), ind: "exec_pct", v: k.exec_pct, delta: k.d_exec_pct },
         { lab: "Durée moyenne d'une séance", val: k.duree_moy == null ? "—" : R.fint(k.duree_moy) + " min" },
-        { lab: "Couverture du curriculum", val: R.pc(k.ua_pct), delta: k.d_ua_pct, cib: "37 séances (12-14 ans) ou 38 (15-18 ans)" }]);
+        { lab: "Couverture du curriculum", val: R.pc(k.ua_pct), ind: "ua_pct", v: k.ua_pct, delta: k.d_ua_pct, cib: "37 séances (12-14 ans) ou 38 (15-18 ans)" }]);
       R.barresH($("g-modules"), P.modules(tdb, f).map(function (m) { return { label: m.label, valeur: m.couverture_pct, n: m.seances }; }), { max: 100, fmt: R.pc, couleur: c.c0, aria: "Couverture du curriculum par module", detail: function (r) { return [R.nb(r.n) + " séances ce mois"]; } });
       R.barresH($("g-methodes"), P.comptes(tdb, f, "methode").map(function (m) { return { label: m.label, valeur: m.pct, n: m.n }; }), { max: 100, fmt: R.pc, couleur: c.c1, aria: "Méthodes utilisées" });
       R.barresH($("g-difficultes"), P.comptes(tdb, f, "difficulte").map(function (m) { return { label: m.label, valeur: m.pct }; }), { max: 100, fmt: R.pc, couleur: c.c2, aria: "Difficultés rencontrées" });
       tableLimitee("t-clubs", P.clubs(tdb, f), [{ k: "club" }, { k: "tranche" }, { k: "superviseure" }, { k: "etat" }, { k: "inscrites", num: 1, fmt: R.nb }, { k: "seances", num: 1, fmt: function (v, r) { return v + " / " + (r.prevues == null ? "—" : r.prevues); } }, { k: "part_pct", num: 1, fmt: R.pc }, { k: "assid_pct", num: 1, fmt: R.pc }, { k: "ua", num: 1, fmt: function (v, r) { return v + " / " + r.ua_total; } }, { k: "qualite", num: 1, fmt: R.pc }], "club", 20);
+      $("t-clubs").onclick = function (ev) { var tr = ev.target.closest("tr[data-key]"); if (tr) ficheClub(tr.dataset.key); };
     }
     if (o === "filles") {
       cartes("kpi-filles", [
         { lab: "Filles inscrites", val: R.nb(k.filles), sur: R.fint(k.cible_filles || 20000), jauge: [k.filles, k.cible_filles] },
-        { lab: "En situation de handicap", val: R.pc(k.handicap_pct) },
-        { lab: "Participation", val: R.pc(k.part_pct), delta: k.d_part_pct },
-        { lab: "Participation (handicap)", val: R.pc(k.part_h_pct), delta: k.d_part_h_pct, cib: "Au moins le taux général" },
-        { lab: "Assiduité", val: R.pc(k.assid_pct), delta: k.d_assid_pct, cib: "Cible ≥ 85 %" },
-        { lab: "Assiduité (handicap)", val: R.pc(k.assid_h_pct) },
-        { lab: "Rétention (encore actives)", val: R.pc(k.retention_pct), delta: k.d_retention_pct, cib: k.sorties_mois == null ? "Fiches de sortie F7 pas encore reçues" : R.nb(k.sorties_mois) + " sortie(s) ce mois · cible ≥ 80 %" }]);
+        { lab: "En situation de handicap", val: R.pc(k.handicap_pct), ind: "handicap_pct", v: k.handicap_pct },
+        { lab: "Participation", val: R.pc(k.part_pct), ind: "part_pct", v: k.part_pct, delta: k.d_part_pct },
+        { lab: "Participation (handicap)", val: R.pc(k.part_h_pct), ind: "part_h_pct", v: k.part_h_pct, delta: k.d_part_h_pct, cib: "Au moins le taux général" },
+        { lab: "Assiduité", val: R.pc(k.assid_pct), ind: "assid_pct", v: k.assid_pct, delta: k.d_assid_pct },
+        { lab: "Assiduité (handicap)", val: R.pc(k.assid_h_pct), ind: "assid_h_pct", v: k.assid_h_pct },
+        { lab: "Rétention (encore actives)", val: R.pc(k.retention_pct), ind: "retention_pct", v: k.retention_pct, delta: k.d_retention_pct, cib: k.sorties_mois == null ? "Fiches de sortie F7 pas encore reçues" : R.nb(k.sorties_mois) + " sortie(s) ce mois" }]);
       var so = P.sorties(tdb, f)[0];
       $("sub-sorties").textContent = so.total ? R.fint(so.total) + " sortie(s) déclarée(s) depuis le début, dont " + R.fint(so.hors_ecole) + " fille(s) qui ne sont plus à l'école." : "Fiches de sortie F7, depuis le début jusqu'au mois choisi.";
       R.barresH($("g-sorties"), so.motifs.map(function (r) { return { label: r.label, valeur: r.pct, n: r.n }; }), { max: 100, fmt: R.pc, couleur: c.c3, aria: "Motifs de sortie du club", detail: function (r) { return [R.nb(r.n) + " fille(s)"]; } });
@@ -409,12 +484,12 @@ td { padding: 7px; border-bottom: 1px solid var(--line); white-space: nowrap; }
     }
     if (o === "qualite") {
       cartes("kpi-qualite", [
-        { lab: "Supervision", val: R.pc(k.sup_pct), delta: k.d_sup_pct, cib: "Cible 100 %" },
-        { lab: "Qualité pédagogique", val: R.pc(k.qual_moy), delta: k.d_qual_moy, cib: "Cible ≥ 75 %" },
-        { lab: "Complétude des rapports", val: R.pc(k.complet_pct), delta: k.d_complet_pct, cib: "Cible ≥ 95 %" },
-        { lab: "Ponctualité (3 jours)", val: R.pc(k.ponct_pct), delta: k.d_ponct_pct, cib: "Cible ≥ 90 %" },
-        { lab: "Concordance registre", val: R.pc(k.concord_pct), cib: "Cible ≥ 90 %" },
-        { lab: "Actions clôturées", val: R.pc(k.actions_cloture_pct), cib: R.nb(k.actions_nouvelles) + " nouvelles ce mois" }]);
+        { lab: "Supervision", val: R.pc(k.sup_pct), ind: "sup_pct", v: k.sup_pct, delta: k.d_sup_pct },
+        { lab: "Qualité pédagogique", val: R.pc(k.qual_moy), ind: "qual_moy", v: k.qual_moy, delta: k.d_qual_moy },
+        { lab: "Complétude des rapports", val: R.pc(k.complet_pct), ind: "complet_pct", v: k.complet_pct, delta: k.d_complet_pct },
+        { lab: "Ponctualité (3 jours)", val: R.pc(k.ponct_pct), ind: "ponct_pct", v: k.ponct_pct, delta: k.d_ponct_pct },
+        { lab: "Concordance registre", val: R.pc(k.concord_pct), ind: "concord_pct", v: k.concord_pct },
+        { lab: "Actions clôturées", val: R.pc(k.actions_cloture_pct), ind: "actions_cloture_pct", v: k.actions_cloture_pct, cib: R.nb(k.actions_nouvelles) + " nouvelles ce mois" }]);
       R.barresH($("g-criteres"), P.criteres(tdb, f).map(function (r) { return { label: r.label, valeur: r.score_pct }; }), { max: 100, fmt: R.pc, couleur: c.c0, aria: "Score par critère" });
       R.barresH($("g-actions"), P.comptes(tdb, f, "action").map(function (r) { return { label: r.label, valeur: r.n }; }), { fmt: R.nb, couleur: c.c2, aria: "Actions correctives par catégorie" });
       legende("leg-qualite", [["Supervision", c.c1], ["Qualité", c.c0], ["Complétude", c.c2]]);
@@ -439,15 +514,21 @@ td { padding: 7px; border-bottom: 1px solid var(--line); white-space: nowrap; }
       var fg = function (v, suf) { return v == null ? "—" : (v > 0 ? "+" : "") + R.fdec(v) + (suf || " pts"); };
       cartes("kpi-resultats", [
         { lab: "Connaissances", val: R.pc(der ? der.conn_pct : base && base.conn_pct), cib: der ? "Gain : " + fg(g("conn_pct")) + " (cible +20)" : "Gain visible après la 2e vague" },
-        { lab: "Connaît au moins 2 sources d'aide", val: R.pc(der ? der.services_pct : base && base.services_pct), cib: der ? "Gain : " + fg(g("services_pct")) : "Cible ≥ 80 % au final" },
+        { lab: "Connaît au moins 2 sources d'aide", val: R.pc(der ? der.services_pct : base && base.services_pct), ind: der ? "services_pct" : null, v: der ? der.services_pct : null, cib: der ? "Gain : " + fg(g("services_pct")) : "Cible ≥ 80 % au final" },
         { lab: "Confiance en soi (/20)", val: (der || base) ? R.fdec((der || base).autoeff) : "—", cib: der ? "Gain : " + fg(g("autoeff"), "") + " (cible +3)" : "" },
-        { lab: "Se sent en sécurité dans le club", val: R.pc(der ? der.espace_pct : null), cib: "Membres du club, cible ≥ 85 %" },
+        { lab: "Se sent en sécurité dans le club", val: R.pc(der ? der.espace_pct : null), ind: "espace_pct", v: der ? der.espace_pct : null, cib: "Membres du club" },
         { lab: "A manqué l'école à cause des règles", val: R.pc((der || base || {}).absence_regles_pct), cib: der && g("absence_regles_pct") != null ? "Évolution : " + fg(g("absence_regles_pct")) + " (doit baisser)" : "Filles déjà réglées, mois précédent" }]);
       legende("leg-resultats", en.map(function (r, i) { return [r.label + " (" + R.fint(r.n) + ")", cl[i]]; }));
       R.barresGroupees($("g-resultats"), [{ k: "conn_pct", label: "Global" }, { k: "M1", label: "M1" }, { k: "M2", label: "M2" }, { k: "M3", label: "M3" }, { k: "M4", label: "M4" }, { k: "M5", label: "M5" }, { k: "services_pct", label: "Sources d'aide" }, { k: "allo_pct", label: "Allô École" }, { k: "espace_pct", label: "Espace sûr" }],
         en.map(function (r, i) { var x = Object.assign({}, r); x.couleur = cl[i]; return x; }), { aria: "Résultats de l'enquête par vague" });
       R.table($("t-resultats"), en, [{ k: "label" }, { k: "n", num: 1, fmt: R.nb }, { k: "conn_pct", num: 1, fmt: R.pc }, { k: "autoeff", num: 1, fmt: R.fdec }, { k: "services_pct", num: 1, fmt: R.pc }, { k: "allo_pct", num: 1, fmt: R.pc }, { k: "espace_pct", num: 1, fmt: R.pc }, { k: "absence_regles_pct", num: 1, fmt: R.pc }], "vague");
-      R.table($("t-comparaison"), P.comparaison(tdb, f), [{ k: "groupe_label" }, { k: "label" }, { k: "n", num: 1, fmt: R.nb }, { k: "conn_pct", num: 1, fmt: R.pc }, { k: "autoeff", num: 1, fmt: R.fdec }, { k: "services_pct", num: 1, fmt: R.pc }, { k: "absence_regles_pct", num: 1, fmt: R.pc }], "cle");
+      var cp = P.comparaison(tdb, f), vagues = [], nomsV = { Baseline: "Référence", "Mi-parcours": "Mi-parcours", Final: "Finale" };
+      cp.forEach(function (r) { if (vagues.indexOf(r.vague) < 0) vagues.push(r.vague); });
+      var groupes = [["club", "Écoles avec club", c.c0], ["comparaison", "Écoles de comparaison", c.c3]].map(function (g) {
+        var o2 = { label: g[1], couleur: g[2] }; cp.filter(function (r) { return r.groupe === g[0]; }).forEach(function (r) { o2[r.vague] = r.conn_pct; }); return o2; });
+      legende("leg-comparaison", cp.length ? groupes.map(function (g) { return [g.label, g.couleur]; }) : []);
+      R.barresGroupees($("g-comparaison"), vagues.map(function (v) { return { k: v, label: nomsV[v] || v }; }), cp.length ? groupes : [], { max: 100, aria: "Score de connaissances par groupe et par vague" });
+      R.table($("t-comparaison"), cp, [{ k: "groupe_label" }, { k: "label" }, { k: "n", num: 1, fmt: R.nb }, { k: "conn_pct", num: 1, fmt: R.pc }, { k: "autoeff", num: 1, fmt: R.fdec }, { k: "services_pct", num: 1, fmt: R.pc }, { k: "absence_regles_pct", num: 1, fmt: R.pc }], "cle");
       var sc = P.scolarite(tdb, f);
       R.table($("t-scolarite"), sc, [{ k: "annee" }, { k: "suivies", num: 1, fmt: R.nb }, { k: "maintien_pct", num: 1, fmt: R.pc }, { k: "meme_ecole_pct", num: 1, fmt: R.pc }, { k: "non_membres_pct", num: 1, fmt: R.pc }, { k: "non_reinscrite", num: 1, fmt: R.nb }], "annee");
       var dsc = sc.length ? sc[sc.length - 1] : null;
@@ -455,15 +536,35 @@ td { padding: 7px; border-bottom: 1px solid var(--line); white-space: nowrap; }
     }
     if (o === "protection") {
       cartes("kpi-protection", [
-        { lab: "Consentements complets et rangés", val: R.pc(k.consent_pct), delta: k.d_consent_pct, cib: "Clubs visités ce mois · cible 100 %" },
-        { lab: "Protocole d'orientation appliqué", val: R.pc(k.protocole_pct), cib: R.nb(k.protocole_cas) + " demande(s) d'aide ce mois · cible 100 %" },
-        { lab: "Séances gratuites", val: R.pc(k.gratuite_pct), delta: k.d_gratuite_pct, cib: "Aucune contribution exigée · cible 100 %" },
-        { lab: "Collation servie", val: R.pc(k.collation_pct) },
-        { lab: "Clubs sans hommes ni garçons", val: R.pc(k.sans_hommes_pct), cib: "Fiche d'installation F1" },
-        { lab: "Registre de protection sécurisé", val: R.pc(k.registre_pct), cib: "Clubs visités ce mois" },
-        (function () { var so = P.sorties(tdb, f)[0]; return { lab: "Sorties pour mariage ou grossesse", val: R.nb(so.cas_mariage_grossesse), cib: so.cas_mariage_grossesse ? "Point focal informé : " + R.fint(so.pf_informe) + " / " + R.fint(so.cas_mariage_grossesse) + " · cible 100 %" : "Fiches de sortie F7, depuis le début" }; })()]);
+        { lab: "Consentements complets et rangés", val: R.pc(k.consent_pct), ind: "consent_pct", v: k.consent_pct, delta: k.d_consent_pct, cib: "Clubs visités ce mois" },
+        { lab: "Protocole d'orientation appliqué", val: R.pc(k.protocole_pct), ind: "protocole_pct", v: k.protocole_pct, cib: R.nb(k.protocole_cas) + " demande(s) d'aide ce mois" },
+        { lab: "Séances gratuites", val: R.pc(k.gratuite_pct), ind: "gratuite_pct", v: k.gratuite_pct, delta: k.d_gratuite_pct, cib: "Aucune contribution exigée" },
+        { lab: "Collation servie", val: R.pc(k.collation_pct), ind: "collation_pct", v: k.collation_pct },
+        { lab: "Clubs sans hommes ni garçons", val: R.pc(k.sans_hommes_pct), ind: "sans_hommes_pct", v: k.sans_hommes_pct, cib: "Fiche d'installation F1" },
+        { lab: "Registre de protection sécurisé", val: R.pc(k.registre_pct), ind: "registre_pct", v: k.registre_pct, cib: "Clubs visités ce mois" },
+        (function () { var so = P.sorties(tdb, f)[0]; return { lab: "Sorties pour mariage ou grossesse", val: R.nb(so.cas_mariage_grossesse), cib: so.cas_mariage_grossesse ? "Point focal informé : " + R.fint(so.pf_informe) + " / " + R.fint(so.cas_mariage_grossesse) + "" : "Fiches de sortie F7, depuis le début" }; })()]);
     }
   }
+
+  function ficheClub(cid) {
+    var d = P.club(etat.tdb, cid), c = couleurs();
+    if (!d) return;
+    $("fc-titre").textContent = "Club " + d.club + " · " + d.tranche;
+    $("fc-sous-titre").textContent = "École " + d.ecole + " · " + d.province + (d.milieu ? " · " + d.milieu : "") + (d.cohorte ? " · cohorte " + d.cohorte.replace("C", "") : "");
+    var infos = [["État", d.etat], ["Animatrice", d.animatrice || "—"], ["Superviseure", d.superviseure], ["Filles inscrites", R.nb(d.inscrites)],
+      ["Sorties du club", R.nb(d.sorties)], ["Séances du curriculum", d.ua + " / " + d.ua_total], ["Dernière visite", d.derniere_visite ? P.moisLabel(d.derniere_visite) : "Aucune"]];
+    $("fc-infos").replaceChildren.apply($("fc-infos"), infos.map(function (x) { var e = document.createElement("div"), b = document.createElement("b"); b.textContent = x[0]; e.append(b, document.createTextNode(x[1])); return e; }));
+    $("fiche-club").hidden = false;
+    legende("fc-legende", [["Participation", c.c0], ["Assiduité", c.c2], ["Curriculum couvert", c.c1]]);
+    R.courbes($("fc-graphe"), d.historique, [{ k: "part_pct", label: "Participation", couleur: c.c0 }, { k: "assid_pct", label: "Assiduité", couleur: c.c2 }, { k: "ua_pct", label: "Curriculum couvert", couleur: c.c1 }]);
+    R.table($("fc-table"), d.historique.slice().reverse(), [{ k: "mois", fmt: P.moisLabel }, { k: "seances", num: 1, fmt: function (v, r) { return v + " / " + r.prevues; } },
+      { k: "part_pct", num: 1, fmt: R.pc }, { k: "assid_pct", num: 1, fmt: R.pc }, { k: "qualite", num: 1, fmt: R.pc }, { k: "supervise", fmt: function (v) { return v ? "Oui" : "Non"; } }], "mois");
+    $("fc-fermer").focus();
+  }
+  function fermerFiche() { $("fiche-club").hidden = true; }
+  $("fc-fermer").addEventListener("click", fermerFiche);
+  $("fiche-club").addEventListener("click", function (ev) { if (ev.target === $("fiche-club")) fermerFiche(); });
+  document.addEventListener("keydown", function (ev) { if (ev.key === "Escape" && !$("fiche-club").hidden) fermerFiche(); });
 
   function ficheEcole(r) {
     var el = $("fiche-ecole"); el.replaceChildren();
