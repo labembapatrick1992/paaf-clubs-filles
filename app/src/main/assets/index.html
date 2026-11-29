@@ -152,12 +152,12 @@ td { padding: 7px; border-bottom: 1px solid var(--line); white-space: nowrap; }
   <section class="onglet" id="onglet-oeuvre" hidden>
     <div class="grid" id="kpi-oeuvre"></div>
     <div class="deux-col">
-      <div class="panneau"><h2>Couverture du curriculum</h2><p class="sub">Part moyenne des unités d'apprentissage déjà traitées par club, par module.</p><div class="chart" id="g-modules"></div></div>
+      <div class="panneau"><h2>Couverture du curriculum</h2><p class="sub">Part moyenne des séances du curriculum déjà traitées par club, par module.</p><div class="chart" id="g-modules"></div></div>
       <div class="panneau"><h2>Méthodes d'animation</h2><p class="sub">Part des séances du mois où la méthode a été utilisée.</p><div class="chart" id="g-methodes"></div></div>
     </div>
     <div class="panneau"><h2>Difficultés rencontrées</h2><p class="sub">Part des séances du mois où la difficulté a été signalée.</p><div class="chart" id="g-difficultes"></div></div>
     <div class="panneau"><h2>Détail par club</h2><p class="sub">Classé de la participation la plus faible à la plus forte.</p>
-      <div class="scroll"><table><thead><tr><th>Club</th><th>Tranche</th><th>Superviseure</th><th>État</th><th class="num">Inscrites</th><th class="num">Séances</th><th class="num">Participation</th><th class="num">Assiduité</th><th class="num">UA</th><th class="num">Qualité</th></tr></thead><tbody id="t-clubs"></tbody></table></div></div>
+      <div class="scroll"><table><thead><tr><th>Club</th><th>Tranche</th><th>Superviseure</th><th>État</th><th class="num">Inscrites</th><th class="num">Séances</th><th class="num">Participation</th><th class="num">Assiduité</th><th class="num">Séances du curriculum</th><th class="num">Qualité</th></tr></thead><tbody id="t-clubs"></tbody></table></div></div>
   </section>
 
   <section class="onglet" id="onglet-filles" hidden>
@@ -216,7 +216,7 @@ td { padding: 7px; border-bottom: 1px solid var(--line); white-space: nowrap; }
       <dt><b>Rétention</b></dt><dd>Filles encore actives ÷ filles inscrites depuis le début (F2 et F7).</dd>
       <dt><b>Maintien scolaire</b></dt><dd>Membres de l'an dernier réinscrites dans la même école, transférées ou diplômées ÷ membres dont la situation est connue (F8).</dd>
       <dt><b>Écoles de comparaison</b></dt><dd>Écoles de la cohorte 2 enquêtées avec le questionnaire F5 avant le démarrage de leurs clubs.</dd>
-      <dt><b>Couverture du curriculum</b></dt><dd>Unités d'apprentissage déjà traitées ÷ 30 unités, moyenne des clubs.</dd>
+      <dt><b>Couverture du curriculum</b></dt><dd>Séances différentes du curriculum déjà traitées ÷ séances du curriculum de la tranche (37 pour les 12-14 ans, 38 pour les 15-18 ans), moyenne des clubs.</dd>
       <dt><b>Supervision</b></dt><dd>Clubs opérationnels visités (ou appelés) dans le mois ÷ clubs opérationnels.</dd>
       <dt><b>Qualité</b></dt><dd>Grille d'observation à 10 critères notés de 0 à 2, ramenée sur 100.</dd>
       <dt><b>Complétude, ponctualité, concordance</b></dt><dd>Rapports reçus ÷ séances du registre ; rapports envoyés en 3 jours ÷ reçus ; visites où l'écart de présence compté/registre est d'au plus 1.</dd>
@@ -381,11 +381,11 @@ td { padding: 7px; border-bottom: 1px solid var(--line); white-space: nowrap; }
       cartes("kpi-oeuvre", [
         { lab: "Séances tenues ce mois", val: R.nb(k.seances) }, { lab: "Exécution", val: R.pc(k.exec_pct), delta: k.d_exec_pct },
         { lab: "Durée moyenne d'une séance", val: k.duree_moy == null ? "—" : R.fint(k.duree_moy) + " min" },
-        { lab: "Couverture du curriculum", val: R.pc(k.ua_pct), delta: k.d_ua_pct, cib: "30 unités au total" }]);
+        { lab: "Couverture du curriculum", val: R.pc(k.ua_pct), delta: k.d_ua_pct, cib: "37 séances (12-14 ans) ou 38 (15-18 ans)" }]);
       R.barresH($("g-modules"), P.modules(tdb, f).map(function (m) { return { label: m.label, valeur: m.couverture_pct, n: m.seances }; }), { max: 100, fmt: R.pc, couleur: c.c0, aria: "Couverture du curriculum par module", detail: function (r) { return [R.nb(r.n) + " séances ce mois"]; } });
       R.barresH($("g-methodes"), P.comptes(tdb, f, "methode").map(function (m) { return { label: m.label, valeur: m.pct, n: m.n }; }), { max: 100, fmt: R.pc, couleur: c.c1, aria: "Méthodes utilisées" });
       R.barresH($("g-difficultes"), P.comptes(tdb, f, "difficulte").map(function (m) { return { label: m.label, valeur: m.pct }; }), { max: 100, fmt: R.pc, couleur: c.c2, aria: "Difficultés rencontrées" });
-      tableLimitee("t-clubs", P.clubs(tdb, f), [{ k: "club" }, { k: "tranche" }, { k: "superviseure" }, { k: "etat" }, { k: "inscrites", num: 1, fmt: R.nb }, { k: "seances", num: 1, fmt: function (v, r) { return v + " / " + (r.prevues == null ? "—" : r.prevues); } }, { k: "part_pct", num: 1, fmt: R.pc }, { k: "assid_pct", num: 1, fmt: R.pc }, { k: "ua", num: 1, fmt: function (v) { return v + " / 30"; } }, { k: "qualite", num: 1, fmt: R.pc }], "club", 20);
+      tableLimitee("t-clubs", P.clubs(tdb, f), [{ k: "club" }, { k: "tranche" }, { k: "superviseure" }, { k: "etat" }, { k: "inscrites", num: 1, fmt: R.nb }, { k: "seances", num: 1, fmt: function (v, r) { return v + " / " + (r.prevues == null ? "—" : r.prevues); } }, { k: "part_pct", num: 1, fmt: R.pc }, { k: "assid_pct", num: 1, fmt: R.pc }, { k: "ua", num: 1, fmt: function (v, r) { return v + " / " + r.ua_total; } }, { k: "qualite", num: 1, fmt: R.pc }], "club", 20);
     }
     if (o === "filles") {
       cartes("kpi-filles", [

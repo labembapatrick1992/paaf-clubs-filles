@@ -39,6 +39,16 @@
   function pct(a, b) { return b > 0 ? Math.round(a / b * 1000) / 10 : null; }
   function moy(xs) { xs = xs.filter(function (x) { return x != null && isFinite(x); }); return xs.length ? Math.round(xs.reduce(function (a, b) { return a + b; }, 0) / xs.length * 10) / 10 : null; }
   function lib(dict, k) { return (LIB[dict] && LIB[dict][k]) || k; }
+  // Séances du curriculum pour le club (37 pour les 12-14 ans, 38 pour les 15-18 ans) ; anciennes données : total unique.
+  function uaModules(p, club) {
+    var c = p.parClub[club], t = p.parametres.ua_par_tranche;
+    return (t && c && t[c.tranche]) || p.parametres.ua_par_module;
+  }
+  function uaTotal(p, club) {
+    var t = p.parametres.ua_par_tranche, c = p.parClub[club];
+    if (!(t && c && t[c.tranche])) return p.parametres.ua_total || 30;
+    var s = 0; Object.keys(t[c.tranche]).forEach(function (m) { s += t[c.tranche][m]; }); return s;
+  }
 
   var cache = { src: null, prep: null };
   function preparer(tdb) {
@@ -52,7 +62,8 @@
     var prep = { clubs: clubs, parClub: parClub, cm: cm, mois: mois, profil: profil, inscritesClub: inscritesClub, handiClub: handiClub,
       formation: objets(tdb && tdb.formation), enquete: objets(tdb && tdb.enquete),
       sorties: objets(tdb && tdb.sorties), scolarite: objets(tdb && tdb.scolarite), scolariteEcole: objets(tdb && tdb.scolarite_ecole),
-      parametres: (tdb && tdb.parametres) || { cible_ecoles: 400, cible_clubs: 800, cible_filles: 20000, ua_total: 30, ua_par_module: { M1: 6, M2: 5, M3: 6, M4: 6, M5: 7 } },
+      parametres: (tdb && tdb.parametres) || { cible_ecoles: 400, cible_clubs: 800, cible_filles: 20000, ua_total: 41, ua_par_module: { M1: 6, M2: 8, M3: 6, M4: 10, M5: 11 },
+        ua_par_tranche: { A: { M1: 6, M2: 6, M3: 6, M4: 8, M5: 11 }, B: { M1: 6, M2: 8, M3: 6, M4: 10, M5: 8 } } },
       maj: tdb && tdb.maj };
     cache = { src: tdb, prep: prep };
     return prep;
@@ -99,7 +110,7 @@
       complet_pct: pct(somme(rs, "rapports_recus"), somme(rs, "rapports_attendus")),
       ponct_pct: pct(somme(rs, "rapports_a_temps"), somme(rs, "rapports_recus")),
       concord_pct: pct(ecarts.filter(function (r) { return n(r.ecart_presence) <= 1; }).length, ecarts.length),
-      ua_pct: moy(rsOps.map(function (r) { return n(r.ua_couvertes) / (p.parametres.ua_total || 30) * 100; })),
+      ua_pct: moy(rsOps.map(function (r) { return n(r.ua_couvertes) / uaTotal(p, r.club) * 100; })),
       duree_moy: pct(somme(rs, "duree_totale"), somme(rs, "seances_realisees") * 100),
       gratuite_pct: pct(somme(rs, "seances_gratuites"), somme(rs, "seances_realisees")),
       collation_pct: pct(somme(rs, "seances_collation"), somme(rs, "seances_realisees")),
@@ -200,7 +211,7 @@
           etat: n(c.operationnel) === 1 ? "Opérationnel" : n(c.installe) === 1 ? "Non opérationnel" : "Non installé",
           inscrites: p.inscritesClub[c.club] || 0, seances: r.seances_realisees != null ? n(r.seances_realisees) : null, prevues: r.seances_prevues != null ? n(r.seances_prevues) : null,
           part_pct: pct(n(r.presences), n(r.presences_possibles)), assid_pct: pct(n(r.assidues), n(r.inscrites)),
-          ua: r.ua_couvertes != null ? n(r.ua_couvertes) : null, qualite: r.score_qualite_pct != null ? n(r.score_qualite_pct) : null };
+          ua: r.ua_couvertes != null ? n(r.ua_couvertes) : null, ua_total: uaTotal(p, c.club), qualite: r.score_qualite_pct != null ? n(r.score_qualite_pct) : null };
       }).sort(function (a, b) { return (a.part_pct == null ? 999 : a.part_pct) - (b.part_pct == null ? 999 : b.part_pct); });
     },
 
@@ -210,7 +221,7 @@
       var rs = lignes(p, ops, m), upm = p.parametres.ua_par_module;
       return Object.keys(upm).map(function (mod) {
         return { module: mod, label: lib("module", mod), ua_total: upm[mod],
-          couverture_pct: moy(rs.map(function (r) { return n(r["ua_" + mod]) / upm[mod] * 100; })), seances: somme(rs, "mod_" + mod) };
+          couverture_pct: moy(rs.map(function (r) { return n(r["ua_" + mod]) / uaModules(p, r.club)[mod] * 100; })), seances: somme(rs, "mod_" + mod) };
       });
     },
 

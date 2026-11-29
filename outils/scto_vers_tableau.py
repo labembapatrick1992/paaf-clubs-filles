@@ -26,7 +26,11 @@ MILIEUX = {"urbain": "Urbain", "rural": "Rural"}
 SEANCES_PREVUES_DEFAUT = 4
 DELAI_PONCTUALITE_JOURS = 3
 SEUIL_ASSIDUITE = 0.75
-UA_PAR_MODULE = {"M1": 6, "M2": 5, "M3": 6, "M4": 6, "M5": 7}
+# Séances du curriculum par tranche d'âge (curricula validés ; F3 version 2611291800 : codes UA<module>_<n><tranche>)
+UA_PAR_TRANCHE = {"A": {"M1": 6, "M2": 6, "M3": 6, "M4": 8, "M5": 11},
+                  "B": {"M1": 6, "M2": 8, "M3": 6, "M4": 10, "M5": 8}}
+# Pour les anciennes versions de l'application, qui n'ont qu'un total : le plus grand des deux par module
+UA_PAR_MODULE = {m: max(t[m] for t in UA_PAR_TRANCHE.values()) for m in ("M1", "M2", "M3", "M4", "M5")}
 # Items de connaissances de F5 par module (version 2611291200). Un item absent d'une soumission
 # (ancienne version du formulaire) n'est pas compté ; k13 ne concerne que la tranche B.
 ITEMS_MODULE = {"M1": ["k1", "k2", "k14", "k15"], "M2": ["k3", "k16", "k17", "k18"], "M3": ["k4", "k5", "k19", "k20"],
@@ -427,7 +431,8 @@ def construire(d):
     return {
         "version": 2,
         "maj": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        "parametres": {"cible_ecoles": 400, "cible_clubs": 800, "cible_filles": 20000, "ua_total": 30, "ua_par_module": UA_PAR_MODULE},
+        "parametres": {"cible_ecoles": 400, "cible_clubs": 800, "cible_filles": 20000,
+                       "ua_total": sum(UA_PAR_MODULE.values()), "ua_par_module": UA_PAR_MODULE, "ua_par_tranche": UA_PAR_TRANCHE},
         "clubs": table(["club", "ecole", "province", "milieu", "cohorte", "tranche", "animatrice", "superviseure", "lat", "lon",
                         "installe", "operationnel", "sans_hommes", "debut"], clubs),
         "club_mois": table(cols_cm, club_mois),
