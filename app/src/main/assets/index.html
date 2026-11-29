@@ -168,6 +168,7 @@ td { padding: 7px; border-bottom: 1px solid var(--line); white-space: nowrap; }
       <div class="panneau"><h2>Classe</h2><div class="chart" id="g-classe"></div></div>
     </div>
     <div class="panneau"><h2>Situations de vulnérabilité déclarées</h2><p class="sub">Une fille peut en déclarer plusieurs.</p><div class="chart" id="g-vul"></div></div>
+    <div class="panneau"><h2>Motifs de sortie du club</h2><p class="sub" id="sub-sorties">Fiches de sortie F7, depuis le début jusqu'au mois choisi.</p><div class="chart" id="g-sorties"></div></div>
   </section>
 
   <section class="onglet" id="onglet-qualite" hidden>
@@ -192,7 +193,12 @@ td { padding: 7px; border-bottom: 1px solid var(--line); white-space: nowrap; }
     <div class="grid" id="kpi-resultats"></div>
     <div class="panneau"><h2>Résultats par vague d'enquête</h2><p class="sub">Questionnaire anonyme F5 : score de connaissances global et par module (M1 à M5), puis connaissance des sources d'aide et sentiment de sécurité. Filtres utilisés : province et tranche d'âge.</p><div class="legend" id="leg-resultats"></div><div class="chart" id="g-resultats"></div></div>
     <div class="panneau"><h2>Détail</h2>
-      <div class="scroll"><table><thead><tr><th>Vague</th><th class="num">Filles</th><th class="num">Connaissances</th><th class="num">Confiance en soi (/20)</th><th class="num">Sources d'aide</th><th class="num">Allô École</th><th class="num">Espace sûr</th></tr></thead><tbody id="t-resultats"></tbody></table></div></div>
+      <div class="scroll"><table><thead><tr><th>Vague</th><th class="num">Filles</th><th class="num">Connaissances</th><th class="num">Confiance en soi (/20)</th><th class="num">Sources d'aide</th><th class="num">Allô École</th><th class="num">Espace sûr</th><th class="num">Absences (règles)</th></tr></thead><tbody id="t-resultats"></tbody></table></div></div>
+    <div class="panneau"><h2>Écoles avec club et écoles de comparaison</h2><p class="sub">Les écoles de comparaison sont celles de la cohorte 2, enquêtées avant le démarrage de leurs clubs. L'écart entre les deux groupes à la même vague montre l'effet des clubs.</p>
+      <div class="scroll"><table><thead><tr><th>Groupe</th><th>Vague</th><th class="num">Filles</th><th class="num">Connaissances</th><th class="num">Confiance en soi (/20)</th><th class="num">Sources d'aide</th><th class="num">Absences (règles)</th></tr></thead><tbody id="t-comparaison"></tbody></table></div></div>
+    <div class="panneau"><h2>Maintien scolaire à la rentrée</h2><p class="sub">Formulaire F8. Pour comparer à égalité, membres et non-membres sont comptés réinscrites dans la même école (les filles qui ont fini le secondaire sont exclues).</p>
+      <div class="scroll"><table><thead><tr><th>Rentrée</th><th class="num">Membres suivies</th><th class="num">Toujours scolarisées</th><th class="num">Même école (membres)</th><th class="num">Même école (non-membres)</th><th class="num">Non réinscrites</th></tr></thead><tbody id="t-scolarite"></tbody></table></div>
+      <h2>Motifs de non-réinscription des membres</h2><div class="chart" id="g-nonreinscription"></div></div>
   </section>
 
   <section class="onglet" id="onglet-protection" hidden>
@@ -206,14 +212,17 @@ td { padding: 7px; border-bottom: 1px solid var(--line); white-space: nowrap; }
       <dt><b>Club opérationnel</b></dt><dd>Animatrice formée et signataire du code de conduite, espace sûr sans hommes ni garçons, parents informés, au moins un service de référencement (F1).</dd>
       <dt><b>Exécution</b></dt><dd>Séances tenues (au plus les séances prévues) ÷ séances prévues.</dd>
       <dt><b>Participation</b></dt><dd>Présences ÷ (filles inscrites × séances tenues).</dd>
-      <dt><b>Assiduité (rétention)</b></dt><dd>Filles présentes à au moins 75 % des séances tenues depuis le début ÷ filles inscrites.</dd>
+      <dt><b>Assiduité</b></dt><dd>Filles présentes à au moins 75 % des séances tenues depuis le début ÷ filles encore actives (inscrites moins sorties déclarées dans F7).</dd>
+      <dt><b>Rétention</b></dt><dd>Filles encore actives ÷ filles inscrites depuis le début (F2 et F7).</dd>
+      <dt><b>Maintien scolaire</b></dt><dd>Membres de l'an dernier réinscrites dans la même école, transférées ou diplômées ÷ membres dont la situation est connue (F8).</dd>
+      <dt><b>Écoles de comparaison</b></dt><dd>Écoles de la cohorte 2 enquêtées avec le questionnaire F5 avant le démarrage de leurs clubs.</dd>
       <dt><b>Couverture du curriculum</b></dt><dd>Unités d'apprentissage déjà traitées ÷ 30 unités, moyenne des clubs.</dd>
       <dt><b>Supervision</b></dt><dd>Clubs opérationnels visités (ou appelés) dans le mois ÷ clubs opérationnels.</dd>
       <dt><b>Qualité</b></dt><dd>Grille d'observation à 10 critères notés de 0 à 2, ramenée sur 100.</dd>
       <dt><b>Complétude, ponctualité, concordance</b></dt><dd>Rapports reçus ÷ séances du registre ; rapports envoyés en 3 jours ÷ reçus ; visites où l'écart de présence compté/registre est d'au plus 1.</dd>
     </dl>
   </details>
-  <p class="note">Données agrégées, sans aucun nom. Sources : formulaires SurveyCTO F1 à F6.</p>
+  <p class="note">Données agrégées, sans aucun nom. Sources : formulaires SurveyCTO F1 à F8.</p>
 </main>
 
 <script>
@@ -385,7 +394,11 @@ td { padding: 7px; border-bottom: 1px solid var(--line); white-space: nowrap; }
         { lab: "Participation", val: R.pc(k.part_pct), delta: k.d_part_pct },
         { lab: "Participation (handicap)", val: R.pc(k.part_h_pct), delta: k.d_part_h_pct, cib: "Au moins le taux général" },
         { lab: "Assiduité", val: R.pc(k.assid_pct), delta: k.d_assid_pct, cib: "Cible ≥ 85 %" },
-        { lab: "Assiduité (handicap)", val: R.pc(k.assid_h_pct) }]);
+        { lab: "Assiduité (handicap)", val: R.pc(k.assid_h_pct) },
+        { lab: "Rétention (encore actives)", val: R.pc(k.retention_pct), delta: k.d_retention_pct, cib: k.sorties_mois == null ? "Fiches de sortie F7 pas encore reçues" : R.nb(k.sorties_mois) + " sortie(s) ce mois · cible ≥ 80 %" }]);
+      var so = P.sorties(tdb, f)[0];
+      $("sub-sorties").textContent = so.total ? R.fint(so.total) + " sortie(s) déclarée(s) depuis le début, dont " + R.fint(so.hors_ecole) + " fille(s) qui ne sont plus à l'école." : "Fiches de sortie F7, depuis le début jusqu'au mois choisi.";
+      R.barresH($("g-sorties"), so.motifs.map(function (r) { return { label: r.label, valeur: r.pct, n: r.n }; }), { max: 100, fmt: R.pc, couleur: c.c3, aria: "Motifs de sortie du club", detail: function (r) { return [R.nb(r.n) + " fille(s)"]; } });
       legende("leg-filles", [["Participation", c.c0], ["Participation (handicap)", c.c2], ["Assiduité", c.c1]]);
       R.courbes($("g-filles"), P.mensuel(tdb, f), [{ k: "part_pct", label: "Participation", couleur: c.c0 }, { k: "part_h_pct", label: "Participation (handicap)", couleur: c.c2 }, { k: "assid_pct", label: "Assiduité", couleur: c.c1 }]);
       var pr = function (dim) { return P.profil(tdb, f, dim).map(function (r) { return { label: r.label, valeur: r.pct, n: r.n }; }); };
@@ -428,11 +441,17 @@ td { padding: 7px; border-bottom: 1px solid var(--line); white-space: nowrap; }
         { lab: "Connaissances", val: R.pc(der ? der.conn_pct : base && base.conn_pct), cib: der ? "Gain : " + fg(g("conn_pct")) + " (cible +20)" : "Gain visible après la 2e vague" },
         { lab: "Connaît au moins 2 sources d'aide", val: R.pc(der ? der.services_pct : base && base.services_pct), cib: der ? "Gain : " + fg(g("services_pct")) : "Cible ≥ 80 % au final" },
         { lab: "Confiance en soi (/20)", val: (der || base) ? R.fdec((der || base).autoeff) : "—", cib: der ? "Gain : " + fg(g("autoeff"), "") + " (cible +3)" : "" },
-        { lab: "Se sent en sécurité dans le club", val: R.pc(der ? der.espace_pct : null), cib: "Membres du club, cible ≥ 85 %" }]);
+        { lab: "Se sent en sécurité dans le club", val: R.pc(der ? der.espace_pct : null), cib: "Membres du club, cible ≥ 85 %" },
+        { lab: "A manqué l'école à cause des règles", val: R.pc((der || base || {}).absence_regles_pct), cib: der && g("absence_regles_pct") != null ? "Évolution : " + fg(g("absence_regles_pct")) + " (doit baisser)" : "Filles déjà réglées, mois précédent" }]);
       legende("leg-resultats", en.map(function (r, i) { return [r.label + " (" + R.fint(r.n) + ")", cl[i]]; }));
       R.barresGroupees($("g-resultats"), [{ k: "conn_pct", label: "Global" }, { k: "M1", label: "M1" }, { k: "M2", label: "M2" }, { k: "M3", label: "M3" }, { k: "M4", label: "M4" }, { k: "M5", label: "M5" }, { k: "services_pct", label: "Sources d'aide" }, { k: "allo_pct", label: "Allô École" }, { k: "espace_pct", label: "Espace sûr" }],
         en.map(function (r, i) { var x = Object.assign({}, r); x.couleur = cl[i]; return x; }), { aria: "Résultats de l'enquête par vague" });
-      R.table($("t-resultats"), en, [{ k: "label" }, { k: "n", num: 1, fmt: R.nb }, { k: "conn_pct", num: 1, fmt: R.pc }, { k: "autoeff", num: 1, fmt: R.fdec }, { k: "services_pct", num: 1, fmt: R.pc }, { k: "allo_pct", num: 1, fmt: R.pc }, { k: "espace_pct", num: 1, fmt: R.pc }], "vague");
+      R.table($("t-resultats"), en, [{ k: "label" }, { k: "n", num: 1, fmt: R.nb }, { k: "conn_pct", num: 1, fmt: R.pc }, { k: "autoeff", num: 1, fmt: R.fdec }, { k: "services_pct", num: 1, fmt: R.pc }, { k: "allo_pct", num: 1, fmt: R.pc }, { k: "espace_pct", num: 1, fmt: R.pc }, { k: "absence_regles_pct", num: 1, fmt: R.pc }], "vague");
+      R.table($("t-comparaison"), P.comparaison(tdb, f), [{ k: "groupe_label" }, { k: "label" }, { k: "n", num: 1, fmt: R.nb }, { k: "conn_pct", num: 1, fmt: R.pc }, { k: "autoeff", num: 1, fmt: R.fdec }, { k: "services_pct", num: 1, fmt: R.pc }, { k: "absence_regles_pct", num: 1, fmt: R.pc }], "cle");
+      var sc = P.scolarite(tdb, f);
+      R.table($("t-scolarite"), sc, [{ k: "annee" }, { k: "suivies", num: 1, fmt: R.nb }, { k: "maintien_pct", num: 1, fmt: R.pc }, { k: "meme_ecole_pct", num: 1, fmt: R.pc }, { k: "non_membres_pct", num: 1, fmt: R.pc }, { k: "non_reinscrite", num: 1, fmt: R.nb }], "annee");
+      var dsc = sc.length ? sc[sc.length - 1] : null;
+      R.barresH($("g-nonreinscription"), dsc ? dsc.motifs.map(function (r) { return { label: r.label, valeur: r.pct, n: r.n }; }) : [], { max: 100, fmt: R.pc, couleur: c.c2, aria: "Motifs de non-réinscription", detail: function (r) { return [R.nb(r.n) + " fille(s)"]; } });
     }
     if (o === "protection") {
       cartes("kpi-protection", [
@@ -441,7 +460,8 @@ td { padding: 7px; border-bottom: 1px solid var(--line); white-space: nowrap; }
         { lab: "Séances gratuites", val: R.pc(k.gratuite_pct), delta: k.d_gratuite_pct, cib: "Aucune contribution exigée · cible 100 %" },
         { lab: "Collation servie", val: R.pc(k.collation_pct) },
         { lab: "Clubs sans hommes ni garçons", val: R.pc(k.sans_hommes_pct), cib: "Fiche d'installation F1" },
-        { lab: "Registre de protection sécurisé", val: R.pc(k.registre_pct), cib: "Clubs visités ce mois" }]);
+        { lab: "Registre de protection sécurisé", val: R.pc(k.registre_pct), cib: "Clubs visités ce mois" },
+        (function () { var so = P.sorties(tdb, f)[0]; return { lab: "Sorties pour mariage ou grossesse", val: R.nb(so.cas_mariage_grossesse), cib: so.cas_mariage_grossesse ? "Point focal informé : " + R.fint(so.pf_informe) + " / " + R.fint(so.cas_mariage_grossesse) + " · cible 100 %" : "Fiches de sortie F7, depuis le début" }; })()]);
     }
   }
 
