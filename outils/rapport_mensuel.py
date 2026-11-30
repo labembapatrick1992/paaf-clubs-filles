@@ -632,8 +632,8 @@ def messages_cles(D, k, kp, m, mp, al):
     return out
 
 
-def entete(doc, tdb, titre, champ_txt, dossier_logos):
-    """Logos, titre, champ et dates, puis l'encadré « Comment lire ce rapport »."""
+def entete(doc, tdb, titre, champ_txt, dossier_logos, lecture=None, date_donnees=None):
+    """Logos, titre, champ et dates, puis l'encadré « Comment lire ce rapport » (texte par défaut : rapports de suivi)."""
     logos = []
     if dossier_logos and os.path.isdir(dossier_logos):
         for nom, h in (("logo_ministere.png", 1.1), ("logo_banque_mondiale.png", 0.6), ("logo_paaf.png", 1.1), ("logo_afriyan.png", 1.1)):
@@ -647,14 +647,14 @@ def entete(doc, tdb, titre, champ_txt, dossier_logos):
         reste = max(0, LARGEUR - int(tot * 567))
         larg = [int(l[1] * 567) + reste // len(logos) for l in logos]
         doc.ajouter(tableau(None, [[{"t": para(l[0], align="center", avant=0, apres=0)} for l in logos]], larg, bordures=False))
-    maj = (tdb.get("maj") or "")[:10]
+    maj = (date_donnees or tdb.get("maj") or "")[:10]
     maj_txt = "{}/{}/{}".format(maj[8:10], maj[5:7], maj[:4]) if len(maj) == 10 else "non précisée"
     doc.ajouter(
         para("PAAF – Clubs des filles du Kasaï", avant=200, apres=0, gras=True, couleur=VIOLET, taille=22),
         para(titre, style="Title"),
         para(f"{champ_txt} · Données arrêtées au {maj_txt} · Rapport produit le {datetime.now().strftime('%d/%m/%Y')}",
              couleur=TEXTE_DOUX, taille=18, apres=160),
-        encadre("Comment lire ce rapport", [
+        encadre("Comment lire ce rapport", lecture or [
             "Les chiffres viennent des formulaires SurveyCTO F1 à F8 et sont calculés comme dans le tableau de bord. "
             "**Atteint** (vert) : la cible est atteinte ; **À surveiller** (orange) : sous la cible ; **Alerte** (rouge) : sous le seuil d'alerte. "
             "Les cibles du cadre de mesure sont provisoires jusqu'à leur validation par le PAAF.",
