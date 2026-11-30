@@ -632,25 +632,8 @@ def messages_cles(D, k, kp, m, mp, al):
     return out
 
 
-def generer(tdb, mois=None, province=None, dossier_logos=None):
-    D = Donnees(tdb, province)
-    if not D.mois:
-        raise SystemExit("Aucune donnée club × mois dans le fichier : rien à rapporter.")
-    m = mois or D.mois[-1]
-    if m not in D.mois:
-        raise SystemExit(f"Mois {m} absent des données. Mois disponibles : {', '.join(D.mois)}")
-    mp = D.precedent(m)
-    cs = D.clubs()
-    if not cs:
-        raise SystemExit(f"Aucun club pour la province « {province} ». Provinces : {', '.join(D.provinces)}")
-    k = D.indicateurs(cs, m)
-    kp = D.indicateurs(cs, mp) if mp else None
-    al = D.alertes(m)
-    champ = province or "Kasaï 1 et Kasaï 2"
-    titre = f"Rapport mensuel de suivi – {mois_label(m)}"
-    doc = Document(titre, f"Clubs des filles PAAF · {titre} · {champ}")
-
-    # --- en-tête avec logos
+def entete(doc, tdb, titre, champ_txt, dossier_logos):
+    """Logos, titre, champ et dates, puis l'encadré « Comment lire ce rapport »."""
     logos = []
     if dossier_logos and os.path.isdir(dossier_logos):
         for nom, h in (("logo_ministere.png", 1.1), ("logo_banque_mondiale.png", 0.6), ("logo_paaf.png", 1.1), ("logo_afriyan.png", 1.1)):
@@ -669,14 +652,52 @@ def generer(tdb, mois=None, province=None, dossier_logos=None):
     doc.ajouter(
         para("PAAF – Clubs des filles du Kasaï", avant=200, apres=0, gras=True, couleur=VIOLET, taille=22),
         para(titre, style="Title"),
-        para(f"Champ : **{champ}** · Mois rapporté : **{mois_label(m)}** · Données arrêtées au {maj_txt} · Rapport produit le {datetime.now().strftime('%d/%m/%Y')}",
+        para(f"{champ_txt} · Données arrêtées au {maj_txt} · Rapport produit le {datetime.now().strftime('%d/%m/%Y')}",
              couleur=TEXTE_DOUX, taille=18, apres=160),
         encadre("Comment lire ce rapport", [
-            "Les chiffres viennent des formulaires SurveyCTO F1 à F7 et sont calculés comme dans le tableau de bord. "
+            "Les chiffres viennent des formulaires SurveyCTO F1 à F8 et sont calculés comme dans le tableau de bord. "
             "**Atteint** (vert) : la cible est atteinte ; **À surveiller** (orange) : sous la cible ; **Alerte** (rouge) : sous le seuil d'alerte. "
             "Les cibles du cadre de mesure sont provisoires jusqu'à leur validation par le PAAF.",
             "Les passages **[À compléter]** sont rédigés par l'équipe S&E avant l'envoi."]),
     )
+
+
+def annexe_definitions(doc, lignes_en_plus=()):
+    doc.ajouter(tableau(["Indicateur", "Définition", "Source"], [*lignes_en_plus,
+    ["Club opérationnel", "Animatrice formée et signataire du code de conduite, espace sûr, parents informés, au moins un service de référencement", "F1"],
+    ["Exécution", "Séances tenues (au plus les séances prévues) ÷ séances prévues", "F3"],
+    ["Participation", "Présences ÷ (filles inscrites × séances tenues)", "F3"],
+    ["Assiduité", "Filles présentes à au moins 75 % des séances depuis le début ÷ filles encore actives", "F2, F3, F7"],
+    ["Rétention", "Filles encore actives ÷ filles inscrites depuis le début", "F2, F7"],
+    ["Couverture du curriculum", "Séances du curriculum traitées ÷ 37 (12-14 ans) ou 38 (15-18 ans), moyenne des clubs opérationnels", "F3"],
+    ["Supervision", "Clubs opérationnels visités ou appelés dans le mois ÷ clubs opérationnels", "F4"],
+    ["Qualité pédagogique", "Grille de 10 critères notés de 0 à 2, ramenée sur 100", "F4"],
+    ["Complétude, ponctualité, concordance", "Rapports reçus ÷ séances du registre ; rapports envoyés sous 3 jours ÷ reçus ; visites où l'écart compté/registre est d'au plus 1", "F3, F4"],
+    ["Protection", "Séances gratuites, consentements complets, clubs sans hommes ni garçons, protocole d'orientation appliqué, registre sécurisé : cible 100 %", "F1, F3, F4"],
+    ], [2400, 6038, 1200]))
+    doc.ajouter(para("Le rapport ne contient que des chiffres agrégés : aucun nom ni code de fille. Les cas individuels de protection sont suivis par le point focal EAS/HS, "
+                 "hors de ce rapport.", taille=16, couleur=TEXTE_DOUX, italique=True))
+
+
+def generer(tdb, mois=None, province=None, dossier_logos=None):
+    D = Donnees(tdb, province)
+    if not D.mois:
+        raise SystemExit("Aucune donnée club × mois dans le fichier : rien à rapporter.")
+    m = mois or D.mois[-1]
+    if m not in D.mois:
+        raise SystemExit(f"Mois {m} absent des données. Mois disponibles : {', '.join(D.mois)}")
+    mp = D.precedent(m)
+    cs = D.clubs()
+    if not cs:
+        raise SystemExit(f"Aucun club pour la province « {province} ». Provinces : {', '.join(D.provinces)}")
+    k = D.indicateurs(cs, m)
+    kp = D.indicateurs(cs, mp) if mp else None
+    al = D.alertes(m)
+    champ = province or "Kasaï 1 et Kasaï 2"
+    titre = f"Rapport mensuel de suivi – {mois_label(m)}"
+    doc = Document(titre, f"Clubs des filles PAAF · {titre} · {champ}")
+
+    entete(doc, tdb, titre, f"Champ : **{champ}** · Mois rapporté : **{mois_label(m)}**", dossier_logos)
 
     # --- 1. messages clés
     doc.ajouter(para("1. Messages clés du mois", style="Heading1"))
@@ -789,7 +810,7 @@ def generer(tdb, mois=None, province=None, dossier_logos=None):
     doc.ajouter(para(f"{num}. Alertes et suivi", style="Heading1"))
     noms_grav = {1: ("Rouge", "FBE3E1", "A3261E"), 2: ("Orange", "FBF0DC", "8A5A00"), 3: ("Gris", "EEEEEE", "4A4352")}
     if al:
-        doc.ajouter(para("Chaque alerte rouge reçoit un responsable et une échéance à la réunion de pilotage. Les colonnes vides se remplissent pendant la réunion.", taille=18))
+        doc.ajouter(para("Chaque alerte rouge reçoit un responsable et une échéance à la réunion de pilotage. Les colonnes vides se remplissent pendant la réunion.", taille=18, garder=True))
         lignes = []
         for g, typ, cible, detail, val in al:
             nomg, fond, coul = noms_grav[g]
@@ -803,7 +824,7 @@ def generer(tdb, mois=None, province=None, dossier_logos=None):
     # --- clubs à suivre
     doc.ajouter(para(f"{num + 1}. Clubs à suivre de près", style="Heading1"))
     detail = [c for c in D.clubs_detail(m) if c["etat"] == "Opérationnel"][:10]
-    doc.ajouter(para("Les dix clubs opérationnels dont la participation du mois est la plus faible.", taille=18))
+    doc.ajouter(para("Les dix clubs opérationnels dont la participation du mois est la plus faible.", taille=18, garder=True))
     doc.ajouter(tableau(["Club", "Tranche", "Superviseure", "Inscrites", "Séances", "Participation", "Curriculum", "Visité"],
                         [[c["club"], c["tranche"], c["superviseure"], {"t": nombre(c["inscrites"]), "align": "right"},
                           {"t": "—" if c["seances"] is None else f"{nombre(c['seances'])} / {nombre(c['prevues'])}", "align": "center"},
@@ -833,21 +854,18 @@ def generer(tdb, mois=None, province=None, dossier_logos=None):
 
     # --- annexe
     doc.ajouter(para("Annexe – Définitions et sources", style="Heading1"))
-    doc.ajouter(tableau(["Indicateur", "Définition", "Source"], [
-        ["Club opérationnel", "Animatrice formée et signataire du code de conduite, espace sûr, parents informés, au moins un service de référencement", "F1"],
-        ["Exécution", "Séances tenues (au plus les séances prévues) ÷ séances prévues", "F3"],
-        ["Participation", "Présences ÷ (filles inscrites × séances tenues)", "F3"],
-        ["Assiduité", "Filles présentes à au moins 75 % des séances depuis le début ÷ filles encore actives", "F2, F3, F7"],
-        ["Rétention", "Filles encore actives ÷ filles inscrites depuis le début", "F2, F7"],
-        ["Couverture du curriculum", "Séances du curriculum traitées ÷ 37 (12-14 ans) ou 38 (15-18 ans), moyenne des clubs opérationnels", "F3"],
-        ["Supervision", "Clubs opérationnels visités ou appelés dans le mois ÷ clubs opérationnels", "F4"],
-        ["Qualité pédagogique", "Grille de 10 critères notés de 0 à 2, ramenée sur 100", "F4"],
-        ["Complétude, ponctualité, concordance", "Rapports reçus ÷ séances du registre ; rapports envoyés sous 3 jours ÷ reçus ; visites où l'écart compté/registre est d'au plus 1", "F3, F4"],
-        ["Protection", "Séances gratuites, consentements complets, clubs sans hommes ni garçons, protocole d'orientation appliqué, registre sécurisé : cible 100 %", "F1, F3, F4"],
-    ], [2400, 6038, 1200]))
-    doc.ajouter(para("Le rapport ne contient que des chiffres agrégés : aucun nom ni code de fille. Les cas individuels de protection sont suivis par le point focal EAS/HS, "
-                     "hors de ce rapport.", taille=16, couleur=TEXTE_DOUX, italique=True))
+    annexe_definitions(doc)
     return doc, m
+
+
+def trouver_province(tdb, texte):
+    """« Kasaï 1 », « kasaï 1 », « 1 » ou « KAS1 » -> « Kasaï 1 »."""
+    provinces = sorted({c["province"] for c in objets(tdb.get("clubs")) if c.get("province")})
+    t = texte.strip()
+    correspond = [p for p in provinces if p.lower() == t.lower() or (t[-1:].isdigit() and p.endswith(" " + t[-1:]))]
+    if not correspond:
+        sys.exit(f"Province inconnue : {texte}. Provinces présentes : {', '.join(provinces)}")
+    return correspond[0]
 
 
 def main():
@@ -861,13 +879,7 @@ def main():
     if not os.path.exists(a.entree):
         sys.exit(f"Fichier introuvable : {a.entree}\nLancez d'abord scto_vers_tableau.py.")
     tdb = json.load(open(a.entree, encoding="utf-8"))
-    province = a.province
-    if province:
-        provinces = sorted({c["province"] for c in objets(tdb.get("clubs")) if c.get("province")})
-        correspond = [p for p in provinces if p.lower() == province.lower() or p.endswith(" " + province.strip()[-1:]) and province.strip()[-1:].isdigit()]
-        if not correspond:
-            sys.exit(f"Province inconnue : {province}. Provinces présentes : {', '.join(provinces)}")
-        province = correspond[0]
+    province = trouver_province(tdb, a.province) if a.province else None
     doc, m = generer(tdb, a.mois, province, os.path.join(ici, "logos"))
     os.makedirs(a.sortie, exist_ok=True)
     suffixe = "" if not province else "_" + re.sub(r"[^A-Za-z0-9]+", "_", province.replace("ï", "i")).strip("_")
