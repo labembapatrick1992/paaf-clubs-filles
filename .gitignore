@@ -9,3 +9,4 @@ outils/exports_surveycto/
 outils/export_tableau/
 outils/rapports/
 outils/config_surveycto.ini
+__pycache__/
