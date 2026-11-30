@@ -444,7 +444,7 @@ def encadre(titre, lignes, fond="F3EEF2", bord=VIOLET):
     return (f'<w:tbl><w:tblPr><w:tblW w:w="{LARGEUR}" w:type="dxa"/><w:tblBorders><w:top w:val="nil"/><w:left w:val="single" w:sz="24" w:color="{bord}"/>'
             f'<w:bottom w:val="nil"/><w:right w:val="nil"/></w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="100" w:type="dxa"/>'
             f'<w:left w:w="160" w:type="dxa"/><w:bottom w:w="100" w:type="dxa"/><w:right w:w="160" w:type="dxa"/></w:tblCellMar></w:tblPr>'
-            f'<w:tblGrid><w:gridCol w:w="{LARGEUR}"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcW w:w="{LARGEUR}" w:type="dxa"/>'
+            f'<w:tblGrid><w:gridCol w:w="{LARGEUR}"/></w:tblGrid><w:tr><w:trPr><w:cantSplit/></w:trPr><w:tc><w:tcPr><w:tcW w:w="{LARGEUR}" w:type="dxa"/>'
             f'<w:shd w:val="clear" w:color="auto" w:fill="{fond}"/></w:tcPr>{contenu}</w:tc></w:tr></w:tbl>' + para(apres=60, avant=0))
 
 
