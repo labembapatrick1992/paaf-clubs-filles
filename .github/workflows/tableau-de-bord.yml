@@ -1,0 +1,29 @@
+# PAAF S&E : calcule le tableau de bord à partir de la base, chaque heure.
+# Inactif tant que l'équipe S&E n'a pas :
+#   1. ajouté le secret PAAF_DB_URL (adresse de connexion de la base Supabase) : Settings › Secrets and variables › Actions › Secrets ;
+#   2. créé la variable PAAF_SE_ACTIF = oui : même page, onglet Variables.
+name: Calcul du tableau de bord (PAAF S&E)
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  calcul:
+    if: ${{ vars.PAAF_SE_ACTIF == 'oui' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "psycopg[binary]==3.2.3"
+      - name: Calcul et enregistrement de l'instantané
+        run: python systeme/outils/calculer_tableau.py
+        env:
+          PAAF_DB_URL: ${{ secrets.PAAF_DB_URL }}
