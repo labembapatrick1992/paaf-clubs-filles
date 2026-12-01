@@ -12,7 +12,8 @@ La note de conception (1er décembre 2026) décrit les choix ; ce dossier en est
 | Droits d'accès par profil, appliqués par la base | Faits : 25 tests passent |
 | Reprise des données SurveyCTO (`outils/import_surveycto.py`) | Faite et testée |
 | Calcul du tableau de bord depuis la base (`outils/calculer_tableau.py`), toutes les heures | Fait et testé (voir plus bas) |
-| Application de saisie hors connexion (animatrice, superviseur) | À faire : étape suivante |
+| Application de saisie hors connexion de l'animatrice (`app/src/main/assets/saisie/`) | Faite : parcours complet testé |
+| Écrans du superviseur (visite avec grille, validation des séances) | À faire : étape suivante |
 | Tableau de bord branché sur la base, avec connexion par compte | À faire |
 | Mise en ligne sur Supabase | À faire par l'équipe S&E (voir plus bas) |
 
@@ -32,13 +33,39 @@ La note de conception (1er décembre 2026) décrit les choix ; ce dossier en est
 1. **Calcul identique** : des exports SurveyCTO fictifs (16 écoles, 32 clubs, 800 filles, 504 séances, 124 visites, 216 questionnaires, 152 tests de formation) ont été importés dans la base. Le tableau de bord calculé depuis la base est identique, ligne par ligne, à celui de `scto_vers_tableau.py`. Seule différence voulue : chaque école a une seule animatrice pour ses deux clubs (modèle validé en décembre 2026).
 2. **Droits** : `db/tests/test_droits.sql` couvre l'animatrice, le superviseur, la coordination, le point focal, un formateur et l'accès sans connexion. Les 25 vérifications passent, y compris les refus : écriture dans le club d'une autre école, inscription sans consentement, superviseur qui modifie une séance, séance validée modifiée.
 
+## Application de saisie de l'animatrice
+
+La page `saisie/index.html` s'ouvre dans l'application Android, depuis le lien « Saisie des animatrices » de l'écran d'accueil.
+
+- **Connexion** : identifiant (par exemple `ANI-0104`, qui devient le compte `ani-0104@paaf.local`) et code d'accès. La première connexion se fait avec du réseau ; ensuite, l'application s'ouvre sans réseau avec le même code, vérifié sur le téléphone.
+- **Écrans** :
+  - mes deux clubs (filles actives, participation du mois, séances du curriculum faites) ;
+  - nouvelle séance (séance du curriculum proposée, présence fille par fille par code, méthodes, difficultés, gratuité, collation, protocole d'orientation) ;
+  - inscription (code attribué automatiquement, consentement et accord obligatoires) ;
+  - sortie du club (point focal demandé en cas de mariage ou de grossesse) ;
+  - mes saisies (en attente, refusées, validées ou renvoyées) ;
+  - correction d'une séance renvoyée par le superviseur.
+- **Hors connexion** : chaque saisie part dans une file d'envoi gardée sur le téléphone (IndexedDB), envoyée automatiquement au retour du réseau, sans doublon. Une saisie refusée par la base reste visible avec le motif du refus.
+- **Configuration** : l'adresse du projet Supabase et sa clé publique « anon » sont écrites dans `saisie/config-se.js` à la compilation, à partir des variables GitHub `SUPABASE_URL` et `SUPABASE_ANON_KEY`.
+
+**Testé de bout en bout** dans un navigateur, sur la base de test, avec `tests/mini_supabase.py`. Ce serveur de test imite les échanges de Supabase et applique les vraies règles d'accès. Les 14 vérifications passent :
+- refus d'un mauvais code ;
+- inscription refusée sans consentement, puis reçue avec son auteur fixé par le serveur ;
+- séance saisie sans réseau et gardée sur le téléphone ;
+- réouverture de l'application sans réseau ;
+- envoi automatique au retour du réseau, sans doublon ;
+- séance renvoyée par le superviseur, corrigée, qui repart en validation ;
+- sortie pour mariage reçue, et fille retirée des listes de présence ;
+- tableau de bord recalculé avec la nouvelle sortie.
+
 ## Mise en ligne (équipe S&E)
 
 1. Créer un projet sur supabase.com : région la plus proche, mot de passe de base conservé hors du dépôt. L'offre gratuite suffit pour l'essai ; l'offre payante (environ 25 $ par mois) évite la mise en veille et inclut les sauvegardes.
 2. Dans **SQL Editor**, exécuter `db/01_tables.sql`, puis `db/02_securite.sql`. Ne pas exécuter `db/local/`, qui sert uniquement aux tests.
 3. Sur l'ordinateur S&E : `pip install "psycopg[binary]"`, puis reprendre les données existantes avec `PAAF_DB_URL=… python outils/import_surveycto.py dossier_des_exports`.
 4. Sur GitHub, ajouter le secret `PAAF_DB_URL` et la variable `PAAF_SE_ACTIF = oui` : le tableau de bord est alors recalculé chaque heure (`.github/workflows/tableau-de-bord.yml`).
-5. Créer les comptes des personnes (Authentication › Users), puis relier chaque compte à sa ligne de la table `personnes` (colonne `user_id`) et affecter les écoles (`ecoles.animatrice_id`, `superviseur_id`, `point_focal_id`).
+5. Créer les comptes des personnes (Authentication › Users, adresse `code@paaf.local`, par exemple `ani-0104@paaf.local`, et code d'accès d'au moins 6 chiffres ; désactiver la confirmation par e-mail). Relier ensuite chaque compte à sa ligne de la table `personnes` (colonne `user_id`), puis affecter les écoles (`ecoles.animatrice_id`, `superviseur_id`, `point_focal_id`).
+6. Sur GitHub, ajouter les variables `SUPABASE_URL` et `SUPABASE_ANON_KEY` (Project Settings › API) : l'application compilée ensuite saura où envoyer les saisies.
 
 ## Tests en local
 
