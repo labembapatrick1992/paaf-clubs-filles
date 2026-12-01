@@ -27,7 +27,7 @@
       travail: "Travail, tâches domestiques", demenagement: "Déménagement", sante: "Santé", inconnu: "Motif inconnu", autre: "Autre" },
     groupe: { club: "Écoles avec club", comparaison: "Écoles de comparaison" }
   };
-  var CIBLES_FORMATION = { central: null, provincial: 80, animatrice: 800 };
+  var CIBLES_FORMATION = { central: 12, provincial: 25, animatrice: 400 };  // effectifs validés en décembre 2026
   var MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
 
   function objets(t) {
@@ -82,6 +82,26 @@
   function ensemble(cs) { var o = {}; cs.forEach(function (c) { o[c.club] = true; }); return o; }
   function opsAu(cs, m) { return cs.filter(function (c) { return n(c.operationnel) === 1 && (!c.debut || c.debut <= m); }); }
 
+  // Supervision (définitions validées en décembre 2026 : 20 superviseurs pour 400 écoles) :
+  // écoles visitées en présentiel dans le mois ; clubs observés avec la grille dans le mois ou le précédent ;
+  // écoles dont l'animatrice a été visitée ou appelée dans le mois. Anciennes données sans « visite_presentielle » : toute visite compte.
+  function supervision(p, ops, m) {
+    var mp = moisPrecedent(p, m), ids = ensemble(ops), par = {}, parPrec = {};
+    var avecPres = p.cm.some(function (r) { return r.visite_presentielle != null; });
+    p.cm.forEach(function (r) { if (!ids[r.club]) return; if (r.mois === m) par[r.club] = r; else if (mp && r.mois === mp) parPrec[r.club] = r; });
+    var ecoles = {}, vis = {}, contact = {}, obs = 0;
+    ops.forEach(function (c) {
+      var r = par[c.club] || {}, rp = parPrec[c.club] || {};
+      ecoles[c.ecole] = true;
+      if (n(avecPres ? r.visite_presentielle : r.supervise) === 1) vis[c.ecole] = true;
+      if (n(r.supervise) === 1) contact[c.ecole] = true;
+      if (r.score_qualite_pct != null || rp.score_qualite_pct != null) obs += 1;
+    });
+    var liste = Object.keys(ecoles);
+    return { ecoles: liste.length, visitees: Object.keys(vis).length, contactees: Object.keys(contact).length, clubs: ops.length, observes: obs,
+      nonVisitees: liste.filter(function (e) { return !vis[e]; }).length };
+  }
+
   function indicateurs(p, cs, rs, m) {
     var ops = opsAu(cs, m), idsOps = ensemble(ops);
     var rsOps = rs.filter(function (r) { return idsOps[r.club]; });
@@ -90,6 +110,7 @@
     var cons = rs.filter(function (r) { return r.consent_complets != null; }), reg = rs.filter(function (r) { return r.registre_secu != null; });
     var inst = cs.filter(function (c) { return n(c.installe) === 1; });
     var filles = 0, handi = 0; cs.forEach(function (c) { filles += p.inscritesClub[c.club] || 0; handi += p.handiClub[c.club] || 0; });
+    var sv = supervision(p, ops, m);
     var obs = somme(rs, "obs");
     // Données issues de F7 : l'assiduité se calcule sur les filles encore actives ; sinon (anciennes données) sur les inscrites.
     var avecSorties = p.sorties.length > 0 && rs.some(function (r) { return r.actives != null; });
@@ -105,7 +126,8 @@
       assid_h_pct: pct(somme(rs, "assidues_handicap"), somme(rs, baseAssidH)),
       retention_pct: avecSorties ? pct(somme(rs, "actives"), somme(rs, "inscrites")) : null,
       sorties_mois: avecSorties ? somme(rs, "sorties_mois") : null,
-      sup_pct: pct(somme(rsOps, "supervise"), ops.length),
+      sup_pct: pct(sv.visitees, sv.ecoles), ecoles_visitees: sv.visitees,
+      obs_pct: pct(sv.observes, sv.clubs), contact_pct: pct(sv.contactees, sv.ecoles),
       qual_moy: moy(rs.map(function (r) { return r.score_qualite_pct == null ? null : n(r.score_qualite_pct); })),
       complet_pct: pct(somme(rs, "rapports_recus"), somme(rs, "rapports_attendus")),
       ponct_pct: pct(somme(rs, "rapports_a_temps"), somme(rs, "rapports_recus")),
@@ -130,6 +152,7 @@
   var CIBLES = {
     exec_pct: { cible: 90, alerte: 75 }, part_pct: { cible: 75, alerte: 60 }, part_h_pct: { cible: 75, alerte: 60 },
     assid_pct: { cible: 70, alerte: 50 }, retention_pct: { cible: 80, alerte: 70 }, sup_pct: { cible: 90, alerte: 80 },
+    obs_pct: { cible: 90, alerte: 80 }, contact_pct: { cible: 100, alerte: 90 },
     qual_moy: { cible: 75, alerte: 60 }, actions_cloture_pct: { cible: 80, alerte: 50 }, complet_pct: { cible: 95, alerte: 90 },
     ponct_pct: { cible: 90, alerte: 80 }, concord_pct: { cible: 90, alerte: 80 }, gratuite_pct: { cible: 100, alerte: 100 },
     consent_pct: { cible: 100, alerte: 100 }, sans_hommes_pct: { cible: 100, alerte: 100 }, protocole_pct: { cible: 100, alerte: 100 },
@@ -145,7 +168,7 @@
     return c.cible >= 100 ? "Cible 100 %" : "Cible ≥ " + c.cible + " % · alerte < " + c.alerte + " %";
   }
 
-  var CLES_DELTA = ["clubs_ops", "exec_pct", "part_pct", "part_h_pct", "assid_pct", "retention_pct", "sup_pct", "qual_moy", "complet_pct", "ponct_pct", "ua_pct", "gratuite_pct", "consent_pct"];
+  var CLES_DELTA = ["clubs_ops", "exec_pct", "part_pct", "part_h_pct", "assid_pct", "retention_pct", "sup_pct", "obs_pct", "contact_pct", "qual_moy", "complet_pct", "ponct_pct", "ua_pct", "gratuite_pct", "consent_pct"];
 
   var M = {
     LIB: LIB, MOIS: MOIS, lib: lib, CIBLES: CIBLES, etat: etat, texteCible: texteCible,
@@ -217,9 +240,12 @@
         if (n(r.seances_realisees) > n(r.seances_gratuites)) out.push({ id: "gratuite-" + r.club, gravite: 1, type: "Contribution demandée aux filles", cible: r.club, detail: c.superviseure || "—", valeur: n(r.seances_realisees) - n(r.seances_gratuites) });
         if (r.consent_complets != null && n(r.consent_complets) === 0) out.push({ id: "consent-" + r.club, gravite: 2, type: "Consentements incomplets", cible: r.club, detail: c.superviseure || "—", valeur: null });
       });
-      var retard = {};
-      Object.keys(ops).forEach(function (cid) { var r = parClubLigne[cid]; if (!r || n(r.supervise) === 0) { var s = p.parClub[cid].superviseure || "Non attribuée"; retard[s] = (retard[s] || 0) + 1; } });
-      Object.keys(retard).forEach(function (s) { out.push({ id: "visite-" + s, gravite: 3, type: "Clubs non visités ce mois", cible: s, detail: "superviseure", valeur: retard[s] }); });
+      var parSup = {};
+      opsAu(cs, m).forEach(function (c) { var s = c.superviseure || "Non attribuée"; (parSup[s] = parSup[s] || []).push(c); });
+      Object.keys(parSup).forEach(function (s) {
+        var nv = supervision(p, parSup[s], m).nonVisitees;
+        if (nv > 0) out.push({ id: "visite-" + s, gravite: 3, type: "Écoles non visitées ce mois", cible: s, detail: "superviseure", valeur: nv });
+      });
       // sorties pour mariage ou grossesse sans point focal informé (depuis le début)
       var ids = ensemble(cs), sansPf = {};
       p.sorties.forEach(function (r) {
@@ -245,9 +271,11 @@
         var alerte = ops.some(function (c) { var r = parClubLigne[c.club]; return !r || n(r.seances_realisees) === 0; }) || (part != null && part < 60);
         var filles = 0; g.forEach(function (c) { filles += p.inscritesClub[c.club] || 0; });
         var visites = rg.filter(function (r) { return n(r.supervise) === 1; }).length;
+        var avecPres = rg.some(function (r) { return r.visite_presentielle != null; });
+        var suivi = rg.some(function (r) { return n(avecPres ? r.visite_presentielle : r.supervise) === 1; }) ? "visitee" : visites > 0 ? "appelee" : "aucun";
         return { ecole: e, province: g[0].province, milieu: g[0].milieu, cohorte: g[0].cohorte,
           lat: coords.length ? moy(coords.map(function (c) { return n(c.lat); })) : null, lon: coords.length ? moy(coords.map(function (c) { return n(c.lon); })) : null,
-          clubs: g.length, clubs_ops: ops.length, filles: filles, part_pct: part, visites: visites,
+          clubs: g.length, clubs_ops: ops.length, filles: filles, part_pct: part, visites: visites, suivi: suivi,
           etat: alerte ? "alerte" : ops.length >= 2 ? "deux" : ops.length === 1 ? "un" : "aucun" };
       });
     },
@@ -305,8 +333,9 @@
       ops.forEach(function (c) { (g[c.superviseure || "Non attribuée"] = g[c.superviseure || "Non attribuée"] || []).push(c); });
       return Object.keys(g).sort().map(function (s) {
         var rg = g[s].map(function (c) { return parClubLigne[c.club]; }).filter(Boolean);
-        return { superviseure: s, clubs: g[s].length, visites: rg.filter(function (r) { return n(r.supervise) === 1; }).length,
-          sup_pct: pct(rg.filter(function (r) { return n(r.supervise) === 1; }).length, g[s].length),
+        var sv = supervision(p, g[s], m);
+        return { superviseure: s, ecoles: sv.ecoles, clubs: g[s].length, visites: sv.visitees, sup_pct: pct(sv.visitees, sv.ecoles),
+          obs_pct: pct(sv.observes, sv.clubs), contact_pct: pct(sv.contactees, sv.ecoles),
           qual_moy: moy(rg.map(function (r) { return r.score_qualite_pct == null ? null : n(r.score_qualite_pct); })),
           actions: somme(rg, "actions_nouvelles"), cloture_pct: pct(somme(rg, "actions_closes"), somme(rg, "actions_precedentes")) };
       });

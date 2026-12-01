@@ -36,7 +36,7 @@
       case "participation":
         return r.part_pct == null ? c.c3 : r.part_pct >= 75 ? c.ok : r.part_pct >= 60 ? c.warn : c.bad;
       case "supervision":
-        return !r.clubs_ops ? c.c3 : r.visites >= r.clubs_ops ? c.ok : r.visites > 0 ? c.warn : c.bad;
+        return !r.clubs_ops ? c.c3 : r.suivi === "visitee" ? c.ok : r.suivi === "appelee" ? c.warn : c.bad;
       case "cohorte":
         return r.cohorte === "C1" ? c.c0 : r.cohorte === "C2" ? c.c1 : c.c3;
       case "milieu":
@@ -48,7 +48,7 @@
   function legende(c) {
     switch (S.couche) {
       case "participation": return [["≥ 75 %", c.ok], ["60 à 75 %", c.warn], ["< 60 %", c.bad], ["Pas de donnée", c.c3]];
-      case "supervision": return [["Tous les clubs visités", c.ok], ["Une partie visitée", c.warn], ["Aucun club visité", c.bad], ["Aucun club actif", c.c3]];
+      case "supervision": return [["École visitée", c.ok], ["Animatrice appelée seulement", c.warn], ["Ni visite ni appel", c.bad], ["Aucun club actif", c.c3]];
       case "cohorte": return [["Cohorte 1", c.c0], ["Cohorte 2", c.c1], ["Non renseignée", c.c3]];
       case "milieu": return [["Urbain", c.c0], ["Rural", c.c2], ["Non renseigné", c.c3]];
       default: return [["2 clubs actifs", c.ok], ["1 club actif", c.warn], ["Aucun club actif", c.c3], ["En alerte", c.bad]];

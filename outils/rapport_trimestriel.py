@@ -65,11 +65,13 @@ def indicateurs_periode(D, cs, mois):
     k = dict(D.indicateurs(cs, mois[-1]))
     ids = {c["club"] for c in cs}
     rs = [r for m in mois for r in D.lignes(ids, m)]
-    sup_vis, sup_ops = 0, 0
+    # supervision : une visite due par école (ayant un club opérationnel) et par mois ; clubs observés : situation en fin de période
+    sup_vis, sup_ops, sup_con = 0, 0, 0
     for m in mois:
-        ops = {c["club"] for c in D.ops_au(cs, m)}
-        sup_ops += len(ops)
-        sup_vis += somme([r for r in D.lignes(ops, m)], "supervise")
+        sv = D.supervision(D.ops_au(cs, m), m)
+        sup_ops += sv["ecoles"]
+        sup_vis += sv["visitees"]
+        sup_con += sv["contactees"]
     ecarts = [r for r in rs if r.get("ecart_presence") is not None]
     cons = [r for r in rs if r.get("consent_complets") is not None]
     reg = [r for r in rs if r.get("registre_secu") is not None]
@@ -80,7 +82,7 @@ def indicateurs_periode(D, cs, mois):
         "seances": somme(rs, "seances_realisees"),
         "part_pct": pct(somme(rs, "presences"), somme(rs, "presences_possibles")),
         "part_h_pct": pct(somme(rs, "presences_handicap"), somme(rs, "presences_possibles_handicap")),
-        "sup_pct": pct(sup_vis, sup_ops), "sup_visites": sup_vis, "sup_ops_mois": sup_ops,
+        "sup_pct": pct(sup_vis, sup_ops), "sup_visites": sup_vis, "sup_ops_mois": sup_ops, "contact_pct": pct(sup_con, sup_ops),
         "qual_moy": moy([None if r.get("score_qualite_pct") is None else n(r["score_qualite_pct"]) for r in rs]),
         "complet_pct": pct(somme(rs, "rapports_recus"), somme(rs, "rapports_attendus")),
         "ponct_pct": pct(somme(rs, "rapports_a_temps"), somme(rs, "rapports_recus")),
@@ -100,23 +102,33 @@ def indicateurs_periode(D, cs, mois):
 
 
 def superviseures_periode(D, mois):
+    """Par superviseure : visites dues (une par école et par mois), écoles visitées, clubs observés en fin de période."""
     cs, g = D.clubs(), {}
     for m in mois:
         par = {r["club"]: r for r in D.lignes({c["club"] for c in cs}, m)}
+        groupes = {}
         for c in D.ops_au(cs, m):
-            s = g.setdefault(c.get("superviseure") or "Non attribuée", {"ops": 0, "vis": 0, "qual": [], "act": 0, "clos": 0, "prec": 0, "clubs": set()})
-            s["ops"] += 1
-            s["clubs"].add(c["club"])
-            r = par.get(c["club"])
-            if r:
-                s["vis"] += 1 if n(r.get("supervise")) == 1 else 0
-                if r.get("score_qualite_pct") is not None:
-                    s["qual"].append(n(r["score_qualite_pct"]))
-                s["act"] += n(r.get("actions_nouvelles"))
-                s["clos"] += n(r.get("actions_closes"))
-                s["prec"] += n(r.get("actions_precedentes"))
-    return [{"superviseure": k, "clubs": len(v["clubs"]), "ops_mois": v["ops"], "visites": v["vis"], "sup_pct": pct(v["vis"], v["ops"]),
-             "qual_moy": moy(v["qual"]), "actions": v["act"], "cloture_pct": pct(v["clos"], v["prec"])} for k, v in sorted(g.items())]
+            groupes.setdefault(c.get("superviseure") or "Non attribuée", []).append(c)
+        for nom, cl in groupes.items():
+            s = g.setdefault(nom, {"dues": 0, "vis": 0, "con": 0, "qual": [], "act": 0, "clos": 0, "prec": 0, "ecoles": set(), "obs": None})
+            sv = D.supervision(cl, m)
+            s["dues"] += sv["ecoles"]
+            s["vis"] += sv["visitees"]
+            s["con"] += sv["contactees"]
+            s["ecoles"].update(c["ecole"] for c in cl)
+            if m == mois[-1]:
+                s["obs"] = pct(sv["observes"], sv["clubs"])
+            for c in cl:
+                r = par.get(c["club"])
+                if r:
+                    if r.get("score_qualite_pct") is not None:
+                        s["qual"].append(n(r["score_qualite_pct"]))
+                    s["act"] += n(r.get("actions_nouvelles"))
+                    s["clos"] += n(r.get("actions_closes"))
+                    s["prec"] += n(r.get("actions_precedentes"))
+    return [{"superviseure": k, "ecoles": len(v["ecoles"]), "dues": v["dues"], "visites": v["vis"], "sup_pct": pct(v["vis"], v["dues"]),
+             "contact_pct": pct(v["con"], v["dues"]), "obs_pct": v["obs"], "qual_moy": moy(v["qual"]), "actions": v["act"],
+             "cloture_pct": pct(v["clos"], v["prec"])} for k, v in sorted(g.items())]
 
 
 def criteres_periode(D, mois):
@@ -244,7 +256,7 @@ def messages(D, k, kp, tp, mois, persist):
            f"({pc(pct(k['clubs_ops'], P['cible_clubs']))} de la cible de {nombre(P['cible_clubs'])} clubs) ; **{nombre(k['filles'])} filles inscrites** "
            f"({pc(pct(k['filles'], P['cible_filles']))} de la cible de {nombre(P['cible_filles'])}) ; {nombre(k['seances'])} séances tenues pendant le trimestre."]
     for nom, cle in (("Participation", "part_pct"), ("Exécution des séances", "exec_pct"), ("Assiduité", "assid_pct"), ("Rétention", "retention_pct"),
-                     ("Couverture de supervision", "sup_pct"), ("Qualité pédagogique", "qual_moy")):
+                     ("Écoles visitées par les superviseurs", "sup_pct"), ("Qualité pédagogique", "qual_moy")):
         v = k.get(cle)
         if v is None:
             continue
@@ -337,7 +349,7 @@ def generer(tdb, trimestre=None, province=None, dossier_logos=None):
     # 4. mois par mois et par province
     doc.ajouter(para("4. Évolution dans le trimestre et par province", style="Heading1"), para("4.1 Mois par mois", style="Heading2"))
     cles = [("Participation", "part_pct"), ("Exécution", "exec_pct"), ("Assiduité", "assid_pct"), ("Rétention", "retention_pct"),
-            ("Supervision", "sup_pct"), ("Qualité pédagogique", "qual_moy"), ("Complétude des rapports", "complet_pct")]
+            ("Écoles visitées", "sup_pct"), ("Clubs observés (2 mois)", "obs_pct"), ("Qualité pédagogique", "qual_moy"), ("Complétude des rapports", "complet_pct")]
     km = [D.indicateurs(cs, m) for m in mois]
 
     def coloree(cle, v):
@@ -353,7 +365,7 @@ def generer(tdb, trimestre=None, province=None, dossier_logos=None):
         lignes = []
         for nom, cle, unite in [("Clubs opérationnels (fin de trimestre)", "clubs_ops", "n"), ("Filles inscrites", "filles", "n"),
                                 ("Séances tenues", "seances", "n"), ("Exécution", "exec_pct", "%"), ("Participation", "part_pct", "%"),
-                                ("Assiduité", "assid_pct", "%"), ("Rétention", "retention_pct", "%"), ("Supervision", "sup_pct", "%"),
+                                ("Assiduité", "assid_pct", "%"), ("Rétention", "retention_pct", "%"), ("Écoles visitées", "sup_pct", "%"), ("Clubs observés (2 mois)", "obs_pct", "%"),
                                 ("Qualité pédagogique", "qual_moy", "%"), ("Complétude des rapports", "complet_pct", "%"), ("Curriculum couvert", "ua_pct", "%")]:
             lignes.append([nom] + [dict(case_etat(cle, kk.get(cle)), t=valeur(kk.get(cle), unite)) if cle in CIBLES
                                    else {"t": valeur(kk.get(cle), unite), "align": "center"} for _, kk in kprov])
@@ -378,13 +390,15 @@ def generer(tdb, trimestre=None, province=None, dossier_logos=None):
 
     # 6. supervision et qualité
     doc.ajouter(para("6. Supervision et qualité pédagogique", style="Heading1"), para("6.1 Par superviseure (cumul du trimestre)", style="Heading2"))
-    doc.ajouter(tableau(["Superviseure", "Clubs suivis", "Visites dues", "Visites faites", "Couverture", "Qualité", "Actions ouvertes", "Clôture"],
-                        [[s["superviseure"], {"t": nombre(s["clubs"]), "align": "right"}, {"t": nombre(s["ops_mois"]), "align": "right"},
+    doc.ajouter(tableau(["Superviseure", "Écoles suivies", "Visites dues", "Visites faites", "Couverture", "Clubs observés (fin)", "Qualité", "Actions ouvertes", "Clôture"],
+                        [[s["superviseure"], {"t": nombre(s["ecoles"]), "align": "right"}, {"t": nombre(s["dues"]), "align": "right"},
                           {"t": nombre(s["visites"]), "align": "right"}, dict(case_etat("sup_pct", s["sup_pct"]), t=pc(s["sup_pct"])),
+                          dict(case_etat("obs_pct", s["obs_pct"]), t=pc(s["obs_pct"])),
                           dict(case_etat("qual_moy", s["qual_moy"]), t=pc(s["qual_moy"])), {"t": nombre(s["actions"]), "align": "right"},
                           dict(case_etat("actions_cloture_pct", s["cloture_pct"]), t=pc(s["cloture_pct"]))] for s in superviseures_periode(D, mois)],
-                        [1938, 1050, 1050, 1100, 1200, 1100, 1100, 1100]))
-    doc.ajouter(para("Visites dues : un passage par club opérationnel et par mois.", taille=16, couleur=TEXTE_DOUX, italique=True))
+                        [1438, 950, 900, 950, 1050, 1100, 1000, 1150, 1100]))
+    doc.ajouter(para("Visites dues : une visite par école ayant un club opérationnel et par mois. Clubs observés : situation à la fin du trimestre "
+                     "(observation ce mois-ci ou le précédent).", taille=16, couleur=TEXTE_DOUX, italique=True))
     crit = [c for c in criteres_periode(D, mois) if c["score_pct"] is not None]
     if crit:
         doc.ajouter(para("6.2 Grille d'observation : critères du plus faible au plus fort", style="Heading2"))
@@ -460,7 +474,7 @@ def generer(tdb, trimestre=None, province=None, dossier_logos=None):
     RM.annexe_definitions(doc, [
         ["Indicateurs du trimestre", "Flux : cumul des trois mois (par exemple participation = présences du trimestre ÷ présences possibles du trimestre). "
                                      "Stocks : situation à la fin du trimestre.", "—"],
-        ["Supervision du trimestre", "Visites faites ÷ visites dues (un passage par club opérationnel et par mois)", "F4"],
+        ["Écoles visitées (trimestre)", "Visites faites ÷ visites dues (une visite par école ayant un club opérationnel et par mois)", "F4"],
     ])
     return doc, t
 
