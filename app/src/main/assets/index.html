@@ -248,7 +248,7 @@ td { padding: 7px; border-bottom: 1px solid var(--line); white-space: nowrap; }
     </div>
     <div class="panneau"><h2>Supervision et qualité, mois par mois</h2><div class="legend" id="leg-qualite"></div><div class="chart" id="g-qualite"></div></div>
     <div class="panneau"><h2>Par superviseure</h2>
-      <div class="scroll"><table><thead><tr><th>Superviseure</th><th class="num">Clubs</th><th class="num">Visités</th><th class="num">Couverture</th><th class="num">Qualité</th><th class="num">Actions</th><th class="num">Clôture</th></tr></thead><tbody id="t-sup"></tbody></table></div></div>
+      <div class="scroll"><table><thead><tr><th>Superviseure</th><th class="num">Écoles</th><th class="num">Visitées</th><th class="num">Couverture</th><th class="num">Clubs observés (2 mois)</th><th class="num">Qualité</th><th class="num">Actions</th><th class="num">Clôture</th></tr></thead><tbody id="t-sup"></tbody></table></div></div>
   </section>
 
   <section class="onglet" id="onglet-formation" hidden>
@@ -288,7 +288,9 @@ td { padding: 7px; border-bottom: 1px solid var(--line); white-space: nowrap; }
       <dt><b>Maintien scolaire</b></dt><dd>Membres de l'an dernier réinscrites dans la même école, transférées ou diplômées ÷ membres dont la situation est connue (F8).</dd>
       <dt><b>Écoles de comparaison</b></dt><dd>Écoles de la cohorte 2 enquêtées avec le questionnaire F5 avant le démarrage de leurs clubs.</dd>
       <dt><b>Couverture du curriculum</b></dt><dd>Séances différentes du curriculum déjà traitées ÷ séances du curriculum de la tranche (37 pour les 12-14 ans, 38 pour les 15-18 ans), moyenne des clubs.</dd>
-      <dt><b>Supervision</b></dt><dd>Clubs opérationnels visités (ou appelés) dans le mois ÷ clubs opérationnels.</dd>
+      <dt><b>Écoles visitées</b></dt><dd>Écoles ayant au moins un club opérationnel visitées en présentiel dans le mois ÷ ces écoles (cible 90 %).</dd>
+      <dt><b>Clubs observés</b></dt><dd>Clubs opérationnels dont une séance a été observée avec la grille ce mois-ci ou le mois précédent ÷ clubs opérationnels (cible 90 %).</dd>
+      <dt><b>Animatrices suivies</b></dt><dd>Écoles dont l'animatrice a été visitée ou appelée dans le mois ÷ écoles ayant au moins un club opérationnel (cible 100 %).</dd>
       <dt><b>Qualité</b></dt><dd>Grille d'observation à 10 critères notés de 0 à 2, ramenée sur 100.</dd>
       <dt><b>Complétude, ponctualité, concordance</b></dt><dd>Rapports reçus ÷ séances du registre ; rapports envoyés en 3 jours ÷ reçus ; visites où l'écart de présence compté/registre est d'au plus 1.</dd>
     </dl>
@@ -494,7 +496,7 @@ td { padding: 7px; border-bottom: 1px solid var(--line); white-space: nowrap; }
         { lab: "Exécution des séances", val: R.pc(k.exec_pct), ind: "exec_pct", v: k.exec_pct, delta: k.d_exec_pct },
         { lab: "Assiduité (≥ 75 % des séances)", val: R.pc(k.assid_pct), ind: "assid_pct", v: k.assid_pct, delta: k.d_assid_pct },
         { lab: "Qualité pédagogique", val: R.pc(k.qual_moy), ind: "qual_moy", v: k.qual_moy, delta: k.d_qual_moy },
-        { lab: "Supervision", val: R.pc(k.sup_pct), ind: "sup_pct", v: k.sup_pct, delta: k.d_sup_pct },
+        { lab: "Écoles visitées", val: R.pc(k.sup_pct), ind: "sup_pct", v: k.sup_pct, delta: k.d_sup_pct },
         { lab: "Complétude des rapports", val: R.pc(k.complet_pct), ind: "complet_pct", v: k.complet_pct, delta: k.d_complet_pct }]);
       legende("leg-vue", [["Participation", c.c0], ["Exécution", c.c1], ["Assiduité", c.c2]]);
       R.courbes($("g-vue"), P.mensuel(tdb, f), [{ k: "part_pct", label: "Participation", couleur: c.c0 }, { k: "exec_pct", label: "Exécution", couleur: c.c1 }, { k: "assid_pct", label: "Assiduité", couleur: c.c2 }]);
@@ -542,7 +544,9 @@ td { padding: 7px; border-bottom: 1px solid var(--line); white-space: nowrap; }
     }
     if (o === "qualite") {
       cartes("kpi-qualite", [
-        { lab: "Supervision", val: R.pc(k.sup_pct), ind: "sup_pct", v: k.sup_pct, delta: k.d_sup_pct },
+        { lab: "Écoles visitées ce mois", val: R.pc(k.sup_pct), ind: "sup_pct", v: k.sup_pct, delta: k.d_sup_pct },
+        { lab: "Clubs observés (2 mois)", val: R.pc(k.obs_pct), ind: "obs_pct", v: k.obs_pct, delta: k.d_obs_pct },
+        { lab: "Animatrices suivies (visite ou appel)", val: R.pc(k.contact_pct), ind: "contact_pct", v: k.contact_pct, delta: k.d_contact_pct },
         { lab: "Qualité pédagogique", val: R.pc(k.qual_moy), ind: "qual_moy", v: k.qual_moy, delta: k.d_qual_moy },
         { lab: "Complétude des rapports", val: R.pc(k.complet_pct), ind: "complet_pct", v: k.complet_pct, delta: k.d_complet_pct },
         { lab: "Ponctualité (3 jours)", val: R.pc(k.ponct_pct), ind: "ponct_pct", v: k.ponct_pct, delta: k.d_ponct_pct },
@@ -550,15 +554,16 @@ td { padding: 7px; border-bottom: 1px solid var(--line); white-space: nowrap; }
         { lab: "Actions clôturées", val: R.pc(k.actions_cloture_pct), ind: "actions_cloture_pct", v: k.actions_cloture_pct, cib: R.nb(k.actions_nouvelles) + " nouvelles ce mois" }]);
       R.barresH($("g-criteres"), P.criteres(tdb, f).map(function (r) { return { label: r.label, valeur: r.score_pct }; }), { max: 100, fmt: R.pc, couleur: c.c0, aria: "Score par critère" });
       R.barresH($("g-actions"), P.comptes(tdb, f, "action").map(function (r) { return { label: r.label, valeur: r.n }; }), { fmt: R.nb, couleur: c.c2, aria: "Actions correctives par catégorie" });
-      legende("leg-qualite", [["Supervision", c.c1], ["Qualité", c.c0], ["Complétude", c.c2]]);
-      R.courbes($("g-qualite"), P.mensuel(tdb, f), [{ k: "sup_pct", label: "Supervision", couleur: c.c1 }, { k: "qual_moy", label: "Qualité", couleur: c.c0 }, { k: "complet_pct", label: "Complétude", couleur: c.c2 }]);
-      R.table($("t-sup"), P.superviseures(tdb, f), [{ k: "superviseure" }, { k: "clubs", num: 1, fmt: R.nb }, { k: "visites", num: 1, fmt: R.nb }, { k: "sup_pct", num: 1, fmt: R.pc }, { k: "qual_moy", num: 1, fmt: R.pc }, { k: "actions", num: 1, fmt: R.nb }, { k: "cloture_pct", num: 1, fmt: R.pc }], "superviseure");
+      legende("leg-qualite", [["Écoles visitées", c.c1], ["Qualité", c.c0], ["Complétude", c.c2]]);
+      R.courbes($("g-qualite"), P.mensuel(tdb, f), [{ k: "sup_pct", label: "Écoles visitées", couleur: c.c1 }, { k: "qual_moy", label: "Qualité", couleur: c.c0 }, { k: "complet_pct", label: "Complétude", couleur: c.c2 }]);
+      R.table($("t-sup"), P.superviseures(tdb, f), [{ k: "superviseure" }, { k: "ecoles", num: 1, fmt: R.nb }, { k: "visites", num: 1, fmt: R.nb }, { k: "sup_pct", num: 1, fmt: R.pc }, { k: "obs_pct", num: 1, fmt: R.pc }, { k: "qual_moy", num: 1, fmt: R.pc }, { k: "actions", num: 1, fmt: R.nb }, { k: "cloture_pct", num: 1, fmt: R.pc }], "superviseure");
     }
     if (o === "formation") {
-      var fo = P.formation(tdb, f), ani = fo.find(function (r) { return r.niveau === "animatrice"; }) || {}, prov = fo.find(function (r) { return r.niveau === "provincial"; }) || {};
+      var fo = P.formation(tdb, f), ani = fo.find(function (r) { return r.niveau === "animatrice"; }) || {}, prov = fo.find(function (r) { return r.niveau === "provincial"; }) || {}, nat = fo.find(function (r) { return r.niveau === "central"; }) || {};
       cartes("kpi-formation", [
-        { lab: "Animatrices certifiées", val: R.nb(ani.certifies), sur: "800", jauge: [ani.certifies || 0, 800] },
-        { lab: "Formateurs provinciaux certifiés", val: R.nb(prov.certifies), sur: "80", jauge: [prov.certifies || 0, 80] },
+        { lab: "Animatrices certifiées", val: R.nb(ani.certifies), sur: "400", jauge: [ani.certifies || 0, 400] },
+        { lab: "Formateurs provinciaux certifiés", val: R.nb(prov.certifies), sur: "25", jauge: [prov.certifies || 0, 25] },
+        { lab: "Formateurs nationaux certifiés", val: R.nb(nat.certifies), sur: "12", jauge: [nat.certifies || 0, 12] },
         { lab: "Gain moyen (animatrices)", val: ani.gain == null ? "—" : (ani.gain > 0 ? "+" : "") + R.fdec(ani.gain) + " pts", cib: "Cible ≥ +4 points" }]);
       legende("leg-formation", [["Pré-test", c.c3], ["Post-test", c.c0]]);
       R.barresGroupees($("g-formation"), fo.map(function (r) { return { k: r.niveau, label: r.label }; }),
