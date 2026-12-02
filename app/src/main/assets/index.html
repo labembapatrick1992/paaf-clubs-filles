@@ -133,6 +133,7 @@ td { padding: 7px; border-bottom: 1px solid var(--line); white-space: nowrap; }
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="d3.min.js"></script>
 <script src="config.js"></script>
+<script src="saisie/config-se.js"></script>
 <script src="moteur.js"></script>
 <script src="rendu.js"></script>
 <script src="leaflet/leaflet.js"></script>
@@ -147,7 +148,10 @@ td { padding: 7px; border-bottom: 1px solid var(--line); white-space: nowrap; }
   <form class="box" id="form-mdp" autocomplete="off">
     <div class="logos logos-mdp"><img class="clair" src="logos/logo_ministere.png" alt="Ministère de l'Éducation Nationale et Nouvelle Citoyenneté"><img class="sombre" src="logos/logo_ministere_sombre.png" alt="Ministère de l'Éducation Nationale et Nouvelle Citoyenneté"><img class="bm clair" src="logos/logo_banque_mondiale.svg" alt="Groupe de la Banque mondiale"><img class="bm sombre" src="logos/logo_banque_mondiale_sombre.svg" alt="Groupe de la Banque mondiale"><img src="logos/logo_paaf.png" alt="PAAF – Projet d'Apprentissage et d'Autonomisation des Filles"></div>
     <div class="brand">PAAF Clubs Filles</div>
-    <p class="small">Tableau de bord du suivi-évaluation des clubs des filles. Entrez le mot de passe de l'équipe.</p>
+    <p class="small" id="mdp-texte">Tableau de bord du suivi-évaluation des clubs des filles. Entrez le mot de passe de l'équipe.</p>
+    <label class="small" for="ident" id="ident-label" hidden>Identifiant</label>
+    <input type="text" id="ident" autocomplete="username" autocapitalize="characters" hidden>
+    <label class="small" for="mdp" id="mdp-label" hidden>Code d'accès</label>
     <input type="password" id="mdp" placeholder="Mot de passe" required>
     <label class="small"><input type="checkbox" id="retenir" checked> Se souvenir sur cet appareil</label>
     <div class="err" id="mdp-err"></div>
@@ -342,7 +346,54 @@ td { padding: 7px; border-bottom: 1px solid var(--line); white-space: nowrap; }
     if (!URL_DONNEES) return null;
     try { var r = await fetch(URL_DONNEES + "?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return null; var t = await r.text(); JSON.parse(t); stockage(CLE_CACHE, t); return t; } catch (e) { return null; }
   }
+  // ---------- mode compte (PAAF S&E) : connexion par compte et lecture du dernier tableau calculé dans la base
+  var SE = window.PAAF_SE || {}, MODE_COMPTE = !!SE.url, CLE_SESSION = "paaf_session", CLE_TDB = "paaf_tdb", sessionMemoire = null;
+  function adresseSE(chemin) { return String(SE.url).replace(/\/$/, "") + chemin; }
+  function lireSession() { try { return sessionMemoire || JSON.parse(stockage(CLE_SESSION) || "null"); } catch (e) { return null; } }
+  function garderSession(s, durable) { sessionMemoire = s; if (durable) stockage(CLE_SESSION, JSON.stringify(s)); }
+  async function jeton(corps, type) {
+    var r;
+    try { r = await fetch(adresseSE("/auth/v1/token?grant_type=" + type), { method: "POST", headers: { apikey: SE.cleAnon || "", "Content-Type": "application/json" }, body: JSON.stringify(corps) }); }
+    catch (e) { var x = new Error("reseau"); x.reseau = true; throw x; }
+    if (!r.ok) { var y = new Error(r.status === 400 ? "Identifiant ou code incorrect." : "Connexion impossible (erreur " + r.status + ")."); y.refus = true; throw y; }
+    var j = await r.json(); return { access_token: j.access_token, refresh_token: j.refresh_token };
+  }
+  async function lireTableau(s, deja) {
+    var r;
+    try { r = await fetch(adresseSE("/rest/v1/tableau_de_bord?select=donnees,calcule_le&order=id.desc&limit=1"),
+      { headers: { apikey: SE.cleAnon || "", Authorization: "Bearer " + s.access_token }, cache: "no-store" }); }
+    catch (e) { var x = new Error("reseau"); x.reseau = true; throw x; }
+    if (r.status === 401 && !deja) { var n = await jeton({ refresh_token: s.refresh_token }, "refresh_token"); Object.assign(s, n); garderSession(s, !!stockage(CLE_SESSION)); return lireTableau(s, true); }
+    if (!r.ok) { var y = new Error("session"); y.refus = true; throw y; }
+    var lignes = await r.json();
+    if (!lignes.length) { var z = new Error("acces"); z.acces = true; throw z; }
+    return lignes[0].donnees;
+  }
+  function montrerConnexion(msg) {
+    $("mdp").value = ""; $("mdp-err").textContent = msg || ""; ecran("ecran-mdp");
+  }
+  async function demarrerCompte() {
+    ecran("ecran-attente");
+    var s = lireSession();
+    if (!s) return montrerConnexion();
+    try {
+      var tdb = await lireTableau(s);
+      if (stockage(CLE_SESSION)) stockage(CLE_TDB, JSON.stringify(tdb));
+      etat.horsLigne = false; return ouvrir(tdb);
+    } catch (e) {
+      if (e.reseau) { var c = stockage(CLE_TDB); if (c) { etat.horsLigne = true; return ouvrir(JSON.parse(c)); } return erreur("Impossible de joindre le serveur PAAF S&E. Vérifiez la connexion Internet puis réessayez."); }
+      if (e.acces) { stockage(CLE_SESSION, null); sessionMemoire = null; return montrerConnexion("Votre compte n'a pas accès au tableau de bord : il est réservé à l'encadrement (coordination, superviseurs, formateurs, équipe S&E). Utilisez la saisie."); }
+      stockage(CLE_SESSION, null); sessionMemoire = null; return montrerConnexion("Session expirée : reconnectez-vous.");
+    }
+  }
+  if (MODE_COMPTE) {
+    $("mdp-texte").textContent = "Tableau de bord du suivi-évaluation des clubs des filles. Connectez-vous avec votre compte PAAF S&E.";
+    ["ident", "ident-label", "mdp-label"].forEach(function (id) { $(id).hidden = false; });
+    $("ident").required = true; $("mdp").placeholder = ""; $("mdp").setAttribute("inputmode", "numeric");
+  }
+
   async function demarrer() {
+    if (MODE_COMPTE) return demarrerCompte();
     ecran("ecran-attente");
     if (!window.crypto || !crypto.subtle) return erreur("Cet appareil ne permet pas de déchiffrer les données (navigateur trop ancien).");
     var t = await telecharger(); etat.horsLigne = !t; if (!t) t = stockage(CLE_CACHE);
@@ -354,12 +405,20 @@ td { padding: 7px; border-bottom: 1px solid var(--line); white-space: nowrap; }
   }
   $("form-mdp").addEventListener("submit", async function (ev) {
     ev.preventDefault(); $("mdp-err").textContent = "Vérification…";
+    if (MODE_COMPTE) {
+      var id = $("ident").value.trim(), email = id.indexOf("@") > 0 ? id.toLowerCase() : id.toLowerCase() + "@paaf.local";
+      try { garderSession(await jeton({ email: email, password: $("mdp").value }, "password"), $("retenir").checked); return demarrerCompte(); }
+      catch (e) { $("mdp-err").textContent = e.reseau ? "Pas de réseau : la connexion demande Internet." : e.message; return; }
+    }
     try { var d = await dechiffrer(etat.chiffre, $("mdp").value); if ($("retenir").checked) stockage(CLE_MDP, $("mdp").value); ouvrir(d); }
     catch (e) { $("mdp-err").textContent = "Mot de passe incorrect."; }
   });
   $("btn-reessayer").addEventListener("click", demarrer);
   $("btn-actualiser").addEventListener("click", demarrer);
-  $("btn-verrou").addEventListener("click", function () { stockage(CLE_MDP, null); $("mdp").value = ""; ecran("ecran-mdp"); });
+  $("btn-verrou").addEventListener("click", function () {
+    stockage(CLE_MDP, null); stockage(CLE_SESSION, null); stockage(CLE_TDB, null); sessionMemoire = null;
+    $("mdp").value = ""; $("mdp-err").textContent = ""; ecran("ecran-mdp");
+  });
 
   function ouvrir(tdb) {
     if (!tdb || tdb.version !== 2) return erreur("Les données sont dans un ancien format. Relancez scto_vers_tableau.py (version 2), puis chiffrer_donnees.py, et déposez le nouveau fichier.");

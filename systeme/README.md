@@ -14,7 +14,7 @@ La note de conception (1er décembre 2026) décrit les choix ; ce dossier en est
 | Calcul du tableau de bord depuis la base (`outils/calculer_tableau.py`), toutes les heures | Fait et testé (voir plus bas) |
 | Application de saisie hors connexion de l'animatrice (`app/src/main/assets/saisie/`) | Faite : parcours complet testé |
 | Écrans du superviseur (`saisie/`) : écoles et alertes, fiche école, visite avec grille, validation des séances | Faits : parcours complet testé |
-| Tableau de bord branché sur la base, avec connexion par compte | À faire |
+| Tableau de bord branché sur la base, avec connexion par compte | Fait : testé |
 | Mise en ligne sur Supabase | À faire par l'équipe S&E (voir plus bas) |
 
 ## Architecture
@@ -84,6 +84,26 @@ Même page `saisie/index.html` : le contenu s'adapte au profil du compte connect
 - Une visite saisie sans réseau est envoyée au retour du réseau, avec sa grille, ses comptages, son action corrective et son auteur.
 - Dans le tableau de bord recalculé, l'action corrective est comptée, et la séance renvoyée ne l'est pas tant qu'elle n'est pas corrigée.
 - L'animatrice voit sa séance validée.
+
+## Tableau de bord branché sur la base
+
+Dès que l'adresse Supabase est configurée (`saisie/config-se.js`), le tableau de bord passe en **mode compte**.
+
+- Connexion avec l'identifiant et le code du compte, à la place du mot de passe d'équipe.
+- Les données affichées sont le dernier tableau calculé dans la base (table `tableau_de_bord`, recalculée chaque heure) : plus de fichier `donnees.enc` à déposer.
+- **Qui y a accès** : la coordination, les superviseurs, les formateurs et l'équipe S&E. Une animatrice reçoit un message clair et passe par la saisie.
+- **Sans réseau** : la dernière copie reste sur l'appareil et s'affiche marquée « hors ligne ». Le cadenas efface la session et cette copie.
+- **Sans configuration**, l'ancien mode (mot de passe d'équipe et `donnees.enc`) fonctionne comme avant : l'application en service ne change pas tant que la base n'est pas en ligne.
+- **Rapports Word** : `PAAF_DB_URL=… python outils/calculer_tableau.py --sans-enregistrer --fichier export_tableau/tableau_de_bord.json` produit le fichier que lisent `rapport_mensuel.py` et `rapport_trimestriel.py`.
+
+**Testé** (11 vérifications) :
+- refus d'un mauvais code ;
+- affichage des chiffres calculés depuis la base pour la coordination, avec tous les onglets ouverts sans erreur ;
+- copie hors ligne ;
+- session retenue à la réouverture ;
+- verrou qui efface la session et la copie ;
+- refus pour l'animatrice, accès pour le superviseur ;
+- ancien mode intact.
 
 ## Mise en ligne (équipe S&E)
 
