@@ -31,6 +31,15 @@ jobs:
           echo "window.PAAF_DATA_URL = \"https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/${GITHUB_REF_NAME}/donnees/donnees.enc\";" > app/src/main/assets/config.js
           cat app/src/main/assets/config.js
 
+      - name: Adresse du serveur PAAF S&E (saisie)
+        if: ${{ vars.SUPABASE_URL != '' }}
+        env:
+          SE_URL: ${{ vars.SUPABASE_URL }}
+          SE_CLE: ${{ vars.SUPABASE_ANON_KEY }}
+        run: |
+          printf 'window.PAAF_SE = { url: "%s", cleAnon: "%s" };\n' "$SE_URL" "$SE_CLE" > app/src/main/assets/saisie/config-se.js
+          cat app/src/main/assets/saisie/config-se.js
+
       - name: Compiler
         run: gradle assembleDebug --no-daemon --stacktrace
 
