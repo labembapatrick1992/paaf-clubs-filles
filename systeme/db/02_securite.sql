@@ -102,6 +102,10 @@ revoke all on all tables in schema public from anon;
 -- Référentiel
 drop policy if exists lire on personnes;
 create policy lire on personnes for select to authenticated using (user_id = auth.uid() or mon_role() = 'admin');
+-- le superviseur voit la fiche des animatrices de ses écoles (code, type), pas celle des autres
+drop policy if exists equipe on personnes;
+create policy equipe on personnes for select to authenticated
+  using (mon_role() = 'superviseur' and id in (select animatrice_id from ecoles where code in (select mes_ecoles())));
 drop policy if exists gerer on personnes;
 create policy gerer on personnes for all to authenticated using (mon_role() = 'admin') with check (mon_role() = 'admin');
 

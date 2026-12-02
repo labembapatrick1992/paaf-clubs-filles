@@ -71,6 +71,9 @@ set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000c001"}';
 select pg_temp.verifier((select count(distinct c.ecole) from seances s join clubs c on c.code = s.club)
                         = (select count(*) from ecoles), 'superviseur : voit les séances de toutes ses écoles et seulement elles');
 select pg_temp.verifier((select bool_and(e.superviseur_id = mon_id()) from ecoles e), 'superviseur : ne voit que ses écoles');
+select pg_temp.verifier((select count(*) from personnes where role = 'animatrice') = (select count(distinct animatrice_id) from ecoles)
+                        and (select count(*) from personnes where role not in ('animatrice') and user_id <> auth.uid()) = 0,
+                        'superviseur : voit les animatrices de ses écoles, et aucune autre fiche');
 update seances set statut = 'renvoye', commentaire_validation = 'Préciser la durée' where id = '11111111-1111-1111-1111-111111111111';
 select pg_temp.verifier((select statut = 'renvoye' and valide_par = mon_id() from seances where id = '11111111-1111-1111-1111-111111111111'),
                         'superviseur : renvoie une séance avec un commentaire');

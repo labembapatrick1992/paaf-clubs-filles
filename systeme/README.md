@@ -13,7 +13,7 @@ La note de conception (1er décembre 2026) décrit les choix ; ce dossier en est
 | Reprise des données SurveyCTO (`outils/import_surveycto.py`) | Faite et testée |
 | Calcul du tableau de bord depuis la base (`outils/calculer_tableau.py`), toutes les heures | Fait et testé (voir plus bas) |
 | Application de saisie hors connexion de l'animatrice (`app/src/main/assets/saisie/`) | Faite : parcours complet testé |
-| Écrans du superviseur (visite avec grille, validation des séances) | À faire : étape suivante |
+| Écrans du superviseur (`saisie/`) : écoles et alertes, fiche école, visite avec grille, validation des séances | Faits : parcours complet testé |
 | Tableau de bord branché sur la base, avec connexion par compte | À faire |
 | Mise en ligne sur Supabase | À faire par l'équipe S&E (voir plus bas) |
 
@@ -57,6 +57,33 @@ La page `saisie/index.html` s'ouvre dans l'application Android, depuis le lien �
 - séance renvoyée par le superviseur, corrigée, qui repart en validation ;
 - sortie pour mariage reçue, et fille retirée des listes de présence ;
 - tableau de bord recalculé avec la nouvelle sortie.
+
+## Écrans du superviseur
+
+Même page `saisie/index.html` : le contenu s'adapte au profil du compte connecté.
+
+- **Mes écoles** :
+  - écoles visitées ce mois et clubs observés sur deux mois (définitions validées en décembre 2026) ;
+  - nombre de séances à valider ;
+  - alertes : aucune séance ce mois, contribution demandée, participation sous 60 %, consentements incomplets, école pas encore visitée ;
+  - liste des écoles avec leur état de visite.
+- **Fiche école** : animatrice et son type, puis pour chaque club la participation du mois, les séances, le curriculum, la dernière observation avec son score, et les actions décidées à la dernière visite.
+- **Visite**, possible sans réseau :
+  - visite sur place ou appel ;
+  - comptage des présentes comparé au registre ;
+  - grille de 10 critères avec le score calculé en direct ;
+  - consentements et registre de protection ;
+  - actions de la dernière visite réglées ;
+  - jusqu'à 3 nouvelles actions correctives.
+- **Validation** : chaque séance soumise s'affiche avec ses points à vérifier (participation faible, séance courte, contribution demandée, protocole non appliqué). Le superviseur la **valide** ou la **renvoie** avec un commentaire ; l'animatrice voit ce commentaire et corrige.
+
+**Testé de bout en bout** : 15 vérifications passent.
+- Les chiffres de l'accueil sont les mêmes que ceux de la base.
+- Une séance validée enregistre le superviseur comme valideur ; une séance renvoyée garde son commentaire, et son contenu n'est pas modifié.
+- La fiche école affiche l'animatrice et son type.
+- Une visite saisie sans réseau est envoyée au retour du réseau, avec sa grille, ses comptages, son action corrective et son auteur.
+- Dans le tableau de bord recalculé, l'action corrective est comptée, et la séance renvoyée ne l'est pas tant qu'elle n'est pas corrigée.
+- L'animatrice voit sa séance validée.
 
 ## Mise en ligne (équipe S&E)
 
